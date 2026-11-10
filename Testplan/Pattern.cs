@@ -130,10 +130,8 @@ namespace Testplan
             {
                 if (k == "0")
                 {
-                    numericUpDown1.Value = numericUpDown5.Value;
-                    numericUpDown2.Value = numericUpDown5.Value;
-                    numericUpDown3.Value = numericUpDown5.Value;
-
+                    // Gray supplies three equal output channels without changing the RGB preset.
+                    // The next RGB apply reads its own three input controls again.
                     intvarGray = Convert.ToInt16(numericUpDown5.Value);
                     FinalvarR = intvarGray.ToString("X2");
                     FinalvarG = FinalvarR;
@@ -311,6 +309,8 @@ namespace Testplan
         private void pictureBox1_MouseEnter_1(object sender, EventArgs e)
         {
             a = 0;
+            // Resolve the clicked pattern even when no mouse-hover event preceded it.
+            boxtemp = (PictureBox)sender;
             // Stable layout: no hover resizing.
             codetext = boxtemp.Tag.ToString();
             string[] codearray = codetext.Split(',');

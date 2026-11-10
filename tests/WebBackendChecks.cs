@@ -10,6 +10,20 @@ class WebBackendChecks {
     static void Check(bool value,string label){if(!value)throw new Exception(label);count++;Console.WriteLine("PASS "+label);}
     static void Denied(Action action,string label){try{action();}catch{Check(true,label);return;}throw new Exception("Unexpected allow: "+label);}
     static WebRequest Request(string operation,Dictionary<string,string> fields=null){return new WebRequest{id="test",operation=operation,args=new WebArguments{fields=fields}};}
+    static void CheckPatternWire(WorkspaceBackend backend,string port){
+        // Tests pass only an OS pseudo-terminal. This path is absent from the application entrypoint.
+        if(!port.StartsWith("/dev/pts/",StringComparison.Ordinal))throw new Exception("Expected local virtual serial port");
+        backend.Execute(Request("set",new Dictionary<string,string>{{"serial.hex","true"}}));
+        UART.sp.PortName=port;UART.sp.BaudRate=115200;UART.sp.WriteTimeout=1000;UART.sp.Open();UART.isOpen=true;UART.isHex=true; // Same HEX mode normally set by SetPortProperty on connect.
+        try {
+            var choose=Request("pattern.select");choose.args.pattern="pictureBox10";backend.Execute(choose);
+            var set=Request("set",new Dictionary<string,string>{{"pattern.red","128"},{"pattern.green","0"},{"pattern.blue","0"},{"pattern.gray","255"}});backend.Execute(set);
+            foreach(var operation in new[]{"pattern.rgb","pattern.gray","pattern.rgb"}){
+                var state=backend.Execute(Request(operation)).state;
+                Check(state.fields["pattern.red"]=="128"&&state.fields["pattern.green"]=="0"&&state.fields["pattern.blue"]=="0"&&state.fields["pattern.gray"]=="255",operation+" preserves both input groups after actual SerialPort.Write");
+            }
+        } finally {UART.isOpen=false;UART.sp.Close();}
+    }
     [STAThread]static void Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);WeifenLuo.WinFormsUI.Docking.PatchController.EnableAll=true;
         Denied(()=>new WorkspaceBackend(),"backend cannot initialize before authorization");
@@ -35,12 +49,13 @@ class WebBackendChecks {
             DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"10","12.5");state=backend.Snapshot();Check(state.points.Count==1&&state.points[0].x=="10"&&state.points[0].y==12.5,"original chart event bus forwards exact sample values");
             var encoded=WebJson.Encode(new WebReply{id="safe",ok=true,state=state});Check(WebJson.Decode<WebReply>(encoded).state.points[0].y==12.5,"JSON snapshot round-trip preserves sample");
             var hostile=Request("set",new Dictionary<string,string>{{"arm.script","</script><script>alert(1)</script>"}});reply=backend.Execute(hostile);Check(reply.state.script==hostile.args.fields["arm.script"],"script-like editor text stays data in C#");
+            if(args.Length>1) CheckPatternWire(backend,args[1]);
             AppLicense.Lock("test shutdown");Denied(()=>backend.Execute(Request("recipe.run")),"explicit shutdown lock blocks execution");Denied(()=>backend.Snapshot(),"explicit shutdown lock blocks result publication");backend.Stop();Check(true,"stop remains callable after explicit lock");
         }
         intdelegate reset = i => {}; intstrstrdelegate sample = (i,x,y) => {};
         DataChart.fs.intevent += reset; DataChart.fs.intstrstrevent += sample;
         try { DataChart.fs.intEdit(0); DataChart.fs.intstrstrEdit(0,"10","12.5"); Check(true,"disposed backend no longer checks revoked authorization on chart events"); }
         finally { DataChart.fs.intevent -= reset; DataChart.fs.intstrstrevent -= sample; }
-        AppLicense.Dispose();Denied(()=>AppLicense.Ensure(),"disposed application rejects access");Console.WriteLine("PASS "+count+" native bridge/backend checks; no device commands or SDK measurements executed");
+        AppLicense.Dispose();Denied(()=>AppLicense.Ensure(),"disposed application rejects access");Console.WriteLine("PASS "+count+" native bridge/backend checks; no physical devices or SDK measurements used");
     }
 }

@@ -30,6 +30,19 @@ with tempfile.TemporaryDirectory(prefix='elec-web-backend-') as work:
   config=d/'obfuscar.xml';tree.write(config)
   subprocess.run(['mono',obfuscator,str(config)],check=True)
   shutil.copy2(d/'obfuscated/ManagedCompileOnly.exe',d/'build/ManagedCompileOnly.exe')
- subprocess.run(['xvfb-run','-a','-s','-screen 0 1600x980x24','mono',str(d/'build/ManagedCompileOnly.exe'),str(license)],check=True)
+ command=['xvfb-run','-a','-s','-screen 0 1600x980x24','mono',str(d/'build/ManagedCompileOnly.exe'),str(license)]
+ if '--pattern-wire' in __import__('sys').argv:
+  import pty,tty,select
+  master,slave=pty.openpty();tty.setraw(slave)
+  try:
+   subprocess.run(command+[os.ttyname(slave)],check=True,timeout=60)
+   received=b''
+   while select.select([master],[],[],0.2)[0]:received+=os.read(master,4096)
+   white=bytes.fromhex('AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48')
+   rgb=bytes.fromhex('AA 02 00 00 00 80 00 00 00 00 0F 00 12 48')
+   assert received==white+rgb+white+rgb,received.hex(' ')
+   print('PASS actual virtual serial bytes: pattern preset, RGB 128/0/0, Gray 255/255/255, RGB 128/0/0; no extra bytes')
+  finally:os.close(master);os.close(slave)
+ else:subprocess.run(command,check=True)
  assert before=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in shared.glob('*.cs')}
  print('PASS production shared sources unchanged; temporary key/fixture removed')
