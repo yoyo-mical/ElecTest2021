@@ -24,8 +24,10 @@ namespace Testplan {
             FormClosed+=(s,e)=>{closed=true;stateTimer.Dispose();AppLicense.Locked-=OnLocked;if(backend!=null)backend.Dispose();AppLicense.Dispose();if(browser!=null)browser.Dispose();};
         }
         private async Task StartBrowser(){
+            StartupDiagnostics.Write("Starting WebView2 initialization.");
             try{
                 WebIntegrity.Ensure();
+                StartupDiagnostics.Write("Web integrity passed.");
                 path=AppLicense.ReadSettings().licensePath??"";
                 var assets=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web");
                 if(!File.Exists(Path.Combine(assets,"index.html")))throw new IOException("缺少 Web 界面文件，请完整解压程序包。");
@@ -34,7 +36,7 @@ namespace Testplan {
                 foreach(var runtime in BrowserRuntime.Candidates(AppDomain.CurrentDomain.BaseDirectory)){
                     var view=new WebView2{Dock=DockStyle.Fill};Controls.Add(view);
                     try{var environment=await BrowserRuntime.Create(runtime,userData);await view.EnsureCoreWebView2Async(environment);browser=view;last=null;break;}
-                    catch(Exception ex){last=ex;Controls.Remove(view);view.Dispose();}
+                    catch(Exception ex){StartupDiagnostics.Write("WebView2 runtime attempt failed: "+ex);last=ex;Controls.Remove(view);view.Dispose();}
                 }
                 if(last!=null||browser==null)throw new InvalidOperationException("无法启动 WebView2。请安装 Microsoft Edge WebView2 Runtime，或随包提供完整 x86 WebView2Runtime 目录。",last);
                 var core=browser.CoreWebView2;
@@ -48,8 +50,9 @@ namespace Testplan {
                 core.WebResourceRequested+=(s,e)=>{Uri uri;if(!Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.Host!="electest.local"){e.Response=core.Environment.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","");}};
                 core.WebMessageReceived+=OnMessage;
                 core.NavigationCompleted+=(s,e)=>{ready=e.IsSuccess;if(!ready)ShowFailure("本地界面加载失败："+e.WebErrorStatus);};
+                StartupDiagnostics.Write("WebView2 ready; navigating local interface.");
                 core.Navigate(AppUrl);browser.BringToFront();stateTimer.Start();
-            }catch(Exception ex){ShowFailure(ex.Message+(ex.InnerException!=null?"\n"+ex.InnerException.Message:""));}
+            }catch(Exception ex){StartupDiagnostics.Write(ex.ToString());ShowFailure(ex.Message+(ex.InnerException!=null?"\n"+ex.InnerException.Message:""));}
         }
         private void ShowFailure(string message){failure.Text=message;failure.Visible=true;failure.BringToFront();}
         private async Task RefreshAuthorization(string newPath,bool save){
