@@ -11,3 +11,5 @@
 - [授权防篡改、混淆与签名发布](docs/RELEASE-HARDENING.md)。
 
 当前交付为源码检查点。云端缺少厂商 SDK 和 Windows 运行环境，尚未生成经过硬件验收的发布包。授权管理工具继续由 Sim-Timing 环境维护。
+
+[真实 SDK Windows 测试构建记录](docs/REAL-SDK-TEST-BUILD.md)：已用用户提供的原厂程序集完成交叉编译；Windows和硬件验收仍待完成。
