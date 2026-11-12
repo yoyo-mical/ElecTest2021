@@ -1,0 +1,24 @@
+#include <windows.h>
+1 ICON "ElecTest2026.ico"
+1 RT_MANIFEST "app.manifest"
+1 VERSIONINFO
+FILEVERSION 2026,1,0,0
+PRODUCTVERSION 2026,1,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "ElecTest2026\0"
+      VALUE "ProductName", "ElecTest2026\0"
+      VALUE "CompanyName", "Wuhao Studio\0"
+      VALUE "OriginalFilename", "ElecTest2026.exe\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

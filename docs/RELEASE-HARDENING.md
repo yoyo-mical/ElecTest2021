@@ -16,7 +16,7 @@
 在具备 .NET Framework 4.8 开发包、原厂SDK、NuGet、Python和Windows SDK signtool的 VS Developer PowerShell 中：
 
 ```powershell
-.\tools\build-protected.ps1 -VendorSdkDirectory D:\VendorSDK -CodeSigningThumbprint <证书库中的代码签名证书指纹>
+.\tools\build-protected.ps1 -VendorSdkDirectory D:\VendorSDK -LauncherExe D:\Build\ElecTest2026-entry.exe -CodeSigningThumbprint <证书库中的代码签名证书指纹>
 ```
 
 脚本使用当前用户证书库，生成独立 artifacts/build-*/package 签名候选目录；private-obfuscation 中的映射留作内部诊断，绝不能随包交付。发布前必须对这份混淆后的候选包做 Windows/WebView2/真实仪器回归。不要把普通 bin/Release 输出当成已经混淆和签名的交付物。当前环境没有代码签名证书与厂商SDK，因此未生成签名生产包。
@@ -30,3 +30,5 @@
 混淆保护的是分发二进制。如果源码仓库公开，代码依然可直接阅读；本次未修改仓库可见性。未加入检测调试器后强杀进程等行为，以免打断测量或影响维护。
 
 当前产品策略：启动授权成功后，即使名单不可达、管理员停用或授权到期，本次运行仍可继续使用；这些变化在下次启动时生效。原共享模块源码和签名协议未改，客户端不再持有其有时限的运行会话。此策略由用户明确选定。
+
+便携目录现在使用三项根目录结构，入口EXE由NativeLauncher构建；受保护构建需提供LauncherExe，并分别签名入口与主程序。详见[便携结构和图标](PORTABLE-PACKAGE.md)。

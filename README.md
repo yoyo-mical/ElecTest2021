@@ -13,3 +13,5 @@
 已用用户提供的真实厂商 SDK 生成 Windows x86 本地测试候选包，公开上传尚待明确授权。当前环境没有 Windows 或仪器，尚未完成启动及硬件验收。授权管理工具继续由 Sim-Timing 环境维护。
 
 [真实 SDK Windows 测试构建记录](docs/REAL-SDK-TEST-BUILD.md)：已用用户提供的原厂程序集完成交叉编译；Windows和硬件验收仍待完成。
+
+[便携目录与统一图标](docs/PORTABLE-PACKAGE.md)：根目录仅保留ElecTest2026.exe、settings.json和程序及运行组件文件夹。

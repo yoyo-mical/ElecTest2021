@@ -21,7 +21,7 @@ namespace Testplan {
         internal static event Action<string> Locked;
         internal static string Account { get { lock (Sync) return admitted ? account : Licensing.CurrentAccount(); } }
         internal static string Edition { get { Ensure(); lock (Sync) return edition; } }
-        internal static string ConfigPath { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"); } }
+        internal static string ConfigPath { get { return PackageLayout.ConfigPath; } }
         internal static LicenseSettings ReadSettings() {
             if (!File.Exists(ConfigPath)) return new LicenseSettings();
             return JsonCodec.Deserialize<LicenseSettings>(File.ReadAllText(ConfigPath));
@@ -33,7 +33,7 @@ namespace Testplan {
             }
             try {
                 if (string.IsNullOrWhiteSpace(path)) throw new IOException("请设置 ElecTest2026 授权名单路径。");
-                var full = Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path));
+                var full = PackageLayout.ResolveLicensePath(path);
                 WebIntegrity.Ensure();
                 await Gate.RefreshAsync(full);
                 var verifiedEdition = Gate.Edition;

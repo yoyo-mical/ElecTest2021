@@ -17,6 +17,7 @@ namespace Testplan {
         public WebWorkspaceForm(){
             Text="ElecTest2026 · Design by Wuhao Studio";Font=new Font("Segoe UI",9f);AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);MinimumSize=new Size(900,650);Size=new Size(1600,980);StartPosition=FormStartPosition.CenterScreen;
             var work=Screen.FromControl(this).WorkingArea;Size=new Size(Math.Min(1600,work.Width),Math.Min(980,work.Height));
+            try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch(Exception ex){StartupDiagnostics.Write("Icon loading: "+ex.Message);}
             Controls.Add(failure);AppLicense.Locked+=OnLocked;
             Shown+=async(s,e)=>await StartBrowser();
             stateTimer.Tick+=(s,e)=>PushState();

@@ -54,7 +54,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Resources\图标 %28168%29.ico</ApplicationIcon>
+    <ApplicationIcon>Branding\ElecTest2026.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Admesy, Version=1.1.0.0, Culture=neutral, processorArchitecture=MSIL">
@@ -149,6 +149,7 @@
     <Compile Include="WebHost\BrowserRuntime.cs" />
     <Compile Include="Authorization\WebIntegrity.cs" />
     <Compile Include="Authorization\WebIntegrityData.cs" />
+    <Compile Include="Authorization\PackageLayout.cs" />
     <Compile Include="Authorization\AppLicense.cs" />
     <Compile Include="Authorization\Shared\Licensing.cs" />
     <Compile Include="Authorization\Shared\IssuerPublicKey.cs" />
@@ -344,7 +345,7 @@
     <None Include="Resources\取消.png" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Resources\图标 %28168%29.ico" />
+    <None Include="Branding\ElecTest2026.ico" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\系统优化_07.jpg" />
