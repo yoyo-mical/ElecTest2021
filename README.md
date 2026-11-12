@@ -15,3 +15,5 @@
 [真实 SDK Windows 测试构建记录](docs/REAL-SDK-TEST-BUILD.md)：已用用户提供的原厂程序集完成交叉编译；Windows和硬件验收仍待完成。
 
 [便携目录与统一图标](docs/PORTABLE-PACKAGE.md)：根目录仅保留ElecTest2026.exe、settings.json和程序及运行组件文件夹。
+
+[授权提示与联系人配置](docs/AUTHORIZATION-NOTICE.md)：未授权弹窗参照Sim-Timing，账号/原因由系统与程序给出，联系人和说明从根settings.json读取。

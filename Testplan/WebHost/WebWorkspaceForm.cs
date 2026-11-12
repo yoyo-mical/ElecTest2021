@@ -12,6 +12,7 @@ namespace Testplan {
         private WorkspaceBackend backend;
         private readonly Timer stateTimer=new Timer{Interval=500};
         private string path="",lastError="";
+        private LicenseSettings licenseSettings = new LicenseSettings();
         private bool closed,refreshing,ready,authorized;
         private readonly Label failure=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Visible=false,Padding=new Padding(30)};
         public WebWorkspaceForm(){
@@ -29,7 +30,8 @@ namespace Testplan {
             try{
                 WebIntegrity.Ensure();
                 StartupDiagnostics.Write("Web integrity passed.");
-                path=AppLicense.ReadSettings().licensePath??"";
+                licenseSettings=AppLicense.ReadSettings();
+                path=licenseSettings.licensePath;
                 var assets=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web");
                 if(!File.Exists(Path.Combine(assets,"index.html")))throw new IOException("缺少 Web 界面文件，请完整解压程序包。");
                 string userData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ElecTest2026","WebView2");
@@ -53,7 +55,7 @@ namespace Testplan {
                 core.NavigationCompleted+=(s,e)=>{ready=e.IsSuccess;if(!ready)ShowFailure("本地界面加载失败："+e.WebErrorStatus);};
                 StartupDiagnostics.Write("WebView2 ready; navigating local interface.");
                 core.Navigate(AppUrl);browser.BringToFront();stateTimer.Start();
-            }catch(Exception ex){StartupDiagnostics.Write(ex.ToString());ShowFailure(ex.Message+(ex.InnerException!=null?"\n"+ex.InnerException.Message:""));}
+            }catch(Exception ex){StartupDiagnostics.Write(ex.ToString());ShowAuthorizationNotice(ex.Message,"ElecTest2026 · 启动未完成");ShowFailure(ex.Message+(ex.InnerException!=null?"\n"+ex.InnerException.Message:""));}
         }
         private void ShowFailure(string message){failure.Text=message;failure.Visible=true;failure.BringToFront();}
         private async Task RefreshAuthorization(string newPath,bool save){
@@ -61,13 +63,23 @@ namespace Testplan {
             if(refreshing)throw new InvalidOperationException("授权检查正在进行。");
             if(backend!=null&&backend.Busy)throw new InvalidOperationException("请先停止配方再检查授权。");
             refreshing=true;
-            try{await AppLicense.RefreshAsync(newPath);if(closed)return;if(save)AppLicense.SavePath(newPath);if(backend==null)backend=new WorkspaceBackend();authorized=true;path=newPath;lastError="";}
-            catch(Exception ex){AppLicense.Lock(ex.Message);throw;}
+            bool licenseChecked=false;
+            try{licenseSettings=AppLicense.ReadSettings();await AppLicense.RefreshAsync(newPath);licenseChecked=true;if(closed)return;if(save)AppLicense.SavePath(newPath);if(backend==null)backend=new WorkspaceBackend();authorized=true;path=newPath;lastError="";}
+            catch(Exception ex){
+                AppLicense.Lock(ex.Message);
+                var detail=licenseChecked?"授权校验已通过，但程序初始化未完成：\n"+ex.Message:ex.Message;
+                ShowAuthorizationNotice(detail,licenseChecked?"ElecTest2026 · 启动未完成":LicenseNotice.FailureTitle);
+                throw;
+            }
             finally{refreshing=false;}
         }
+        private static string DisplayAccount(){try{return AppLicense.Account;}catch{return "未知";}}
+        private void ShowAuthorizationNotice(string reason,string title){
+            MessageBox.Show(this,LicenseNotice.Format(DisplayAccount(),reason,licenseSettings),title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        }
         private WebState State(){
-            if(authorized&&backend!=null){try{var state=backend.Snapshot();state.configuredPath=path;state.error=lastError;return state;}catch(Exception ex){lastError=ex.Message;}}
-            return new WebState{authorized=false,configuredPath=path,error=lastError};
+            if(authorized&&backend!=null){try{var state=backend.Snapshot();state.configuredPath=path;state.error=lastError;state.administrator=licenseSettings.administrator;state.contact=licenseSettings.contact;return state;}catch(Exception ex){lastError=ex.Message;}}
+            return new WebState{authorized=false,configuredPath=path,error=lastError,account=DisplayAccount(),administrator=licenseSettings.administrator,contact=licenseSettings.contact};
         }
         private void Post(WebReply reply){if(!closed&&ready&&browser!=null&&browser.CoreWebView2!=null)browser.CoreWebView2.PostWebMessageAsJson(WebJson.Encode(reply));}
         private void PushState(){Post(new WebReply{type="state",ok=true,state=State()});}

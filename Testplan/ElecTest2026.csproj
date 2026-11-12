@@ -149,6 +149,7 @@
     <Compile Include="WebHost\BrowserRuntime.cs" />
     <Compile Include="Authorization\WebIntegrity.cs" />
     <Compile Include="Authorization\WebIntegrityData.cs" />
+    <Compile Include="Authorization\LicenseNotice.cs" />
     <Compile Include="Authorization\PackageLayout.cs" />
     <Compile Include="Authorization\AppLicense.cs" />
     <Compile Include="Authorization\Shared\Licensing.cs" />

@@ -11,6 +11,14 @@ namespace Testplan {
         [DataMember] public string licensePath = "";
         [DataMember] public string administrator = "Wuhao Studio";
         [DataMember] public string contact = "请联系管理员开通 ElecTest2026 权限";
+        internal static LicenseSettings Normalize(LicenseSettings value) {
+            var defaults = new LicenseSettings();
+            if (value == null) return defaults;
+            value.licensePath = value.licensePath ?? "";
+            if (string.IsNullOrWhiteSpace(value.administrator)) value.administrator = defaults.administrator;
+            if (string.IsNullOrWhiteSpace(value.contact)) value.contact = defaults.contact;
+            return value;
+        }
     }
     // One fixed product and production public key; no configurable trust/test bypass.
     internal static class AppLicense {
@@ -24,7 +32,9 @@ namespace Testplan {
         internal static string ConfigPath { get { return PackageLayout.ConfigPath; } }
         internal static LicenseSettings ReadSettings() {
             if (!File.Exists(ConfigPath)) return new LicenseSettings();
-            return JsonCodec.Deserialize<LicenseSettings>(File.ReadAllText(ConfigPath));
+            var value = JsonCodec.Deserialize<LicenseSettings>(File.ReadAllText(ConfigPath));
+            if (value == null) throw new InvalidDataException("settings.json 内容无效，请检查 JSON 格式。");
+            return LicenseSettings.Normalize(value);
         }
         internal static async Task RefreshAsync(string path) {
             lock (Sync) {
@@ -32,7 +42,7 @@ namespace Testplan {
                 if (admitted) return; // A successful startup grant lasts for this process only.
             }
             try {
-                if (string.IsNullOrWhiteSpace(path)) throw new IOException("请设置 ElecTest2026 授权名单路径。");
+                if (string.IsNullOrWhiteSpace(path)) throw new IOException("请在根目录 settings.json 中配置 licensePath，或在授权页填写 ElecTest2026 名单路径。");
                 var full = PackageLayout.ResolveLicensePath(path);
                 WebIntegrity.Ensure();
                 await Gate.RefreshAsync(full);

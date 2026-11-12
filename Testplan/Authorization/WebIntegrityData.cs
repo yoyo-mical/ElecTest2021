@@ -2,8 +2,8 @@
 namespace Testplan { internal static class WebIntegrityData {
 internal static readonly string[] Entries = new string[] {
 "fbe1191f755f98b8f33d50c7d610aafe78dd47578df34771eac0a25c4b9779c0|SOURCE.json",
-"346a43e84f4da0b378e80521ca6fad19ac51527db8a65d36d54a094561c22b3f|desktop.css",
-"aac8180aab81e21a6b702ac9bab6ed03c514c0ca3bf68359c63e30d3c50dbef0|index.html",
-"183c933e32a4a1bedc8f716d794ae4ec0ba9e4ad9f29acba5c6df4578e73a76b|native.js",
+"50fa62c946d6ceb51112a6f08fd66236628aa63d1739885d813d3811b2df4c46|desktop.css",
+"aa93b7ded7c4f03396824bcda40f43544ebc11c9b88756dca7e3ca9d9deaf49e|index.html",
+"82fae0385f882fce92cd6cb7cfc7f98ac94eb782fc66ad263412a7a5fb27dd1b|native.js",
 "1280279ae581db3e0b7ea5615fb7be761e4e629c4851162d9d81060cd2894f0d|patterns.js",
 }; } }

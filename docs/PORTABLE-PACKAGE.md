@@ -39,3 +39,5 @@ Windows受保护发布脚本build-protected.ps1现在要求LauncherExe，分别�
 - 现有后端和虚拟串口回归通过；原协议和延时表达式保持不变。
 
 本次交付只整理结构和图标，并保留当前桌面源码已有功能。公开HTML站点后续确认的功能仍按约定统一接入桌面，不把这个候选包称为全部网页功能迁移完成的正式版。
+
+授权失败弹窗和可配置联系人说明见[授权提示](AUTHORIZATION-NOTICE.md)，可在根settings.json中设置administrator与contact。

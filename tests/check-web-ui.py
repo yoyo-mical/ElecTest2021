@@ -3,14 +3,14 @@ import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];assets=root/'Testplan/Web'
 fixture={
- 'authorized':False,'busy':False,'configuredPath':'','account':'BRIDGE-TEST（非硬件运行）','edition':'Standard','error':'','serialConnected':False,'meterConnected':False,'serialState':'串口未连接','meterState':'仪器未连接','serialLog':'','script':'','recipe':'','currentLine':0,'fields':{},'enabled':{},'choices':{},'readings':{},'test':'','metric':'Lv','unit':'cd/m²','points':[],'sheetColumns':[],'sheet':[]
+ 'authorized':False,'busy':False,'configuredPath':'','account':'BRIDGE-TEST（非硬件运行）','edition':'Standard','administrator':'TEST ADMIN','contact':'联系管理员 <b>plain text</b>','error':'','serialConnected':False,'meterConnected':False,'serialState':'串口未连接','meterState':'仪器未连接','serialLog':'','script':'','recipe':'','currentLine':0,'fields':{},'enabled':{},'choices':{},'readings':{},'test':'','metric':'Lv','unit':'cd/m²','points':[],'sheetColumns':[],'sheet':[]
 }
 for key,values in {'serial.port':['COM1'],'serial.baud':['115200'],'serial.bits':['8'],'serial.stop':['1'],'serial.parity':['无'],'recipe.item':['Delay','Pattern','Gamma','VCOM','VGH','VGL','CKH','CKV','Crosstalk','Flicker','DownLoad','Goto','Position','Lv','Read','Save'],'recipe.preset':['NA','White','Black','Gray','Red','Green','Blue','Flicker','PixelCheck','DotCheck','Crosstalk-W','Crosstalk-B']}.items():
  fixture['choices'][key]=values;fixture['fields'][key]=values[0]
 for prefix,names in [('arm',['vgh','vgl','vcom','ckv','ckh','eq']),('recipe',['start','end','step','delay','time','goto']),('pattern',['red','green','blue','back','gray'])]:
  for name in names:fixture['fields'][prefix+'.'+name]='0'
 fixture['fields'].update({'serial.send':'','serial.hex':'true','meter.mode':'JEITA','recipe.pattern':'','recipe.download':'','recipe.path':'','recipe.downcom':'false','pattern.width':'','pattern.height':''})
-bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);if(m.operation==='authorize')window.testState.authorized=true;if(m.operation==='set')Object.assign(window.testState.fields,m.args.fields);const reply={type:'reply',id:m.id,ok:true,state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
+bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);const denied=m.operation==='authorize'&&!m.args.path?.trim();if(m.operation==='authorize'&&!denied)window.testState.authorized=true;if(m.operation==='set')Object.assign(window.testState.fields,m.args.fields);const reply={type:'reply',id:m.id,ok:!denied,error:denied?'请配置授权名单路径':'',state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
  def route_page(page):
@@ -27,6 +27,10 @@ with sync_playwright() as p:
  assert page.locator('#plot .plot-point').count()==0
  assert '请从 ElecTest2026' in page.locator('#auth-error').inner_text()
  page.add_init_script(bootstrap);page.reload();page.wait_for_timeout(100)
+ assert page.locator('#auth-administrator').inner_text()=='联系人：TEST ADMIN'
+ assert page.locator('#auth-contact').inner_text()=='联系管理员 <b>plain text</b>'
+ assert page.locator('#auth-contact b').count()==0
+ assert 'BRIDGE-TEST' in page.locator('#auth-current-account').inner_text()
  page.fill('#license-path',r'C:\test\ElecTest2026.license.json');page.click('#authorize');page.wait_for_timeout(100)
  assert page.locator('#app').is_visible();assert not page.locator('#auth-screen').is_visible()
  assert page.locator('.panel').count()==6;assert page.locator('.pattern-card').count()==32

@@ -37,6 +37,8 @@ namespace Testplan {
         [DataMember] public string edition;
         [DataMember] public string error;
         [DataMember] public string configuredPath;
+        [DataMember] public string administrator;
+        [DataMember] public string contact;
         [DataMember] public bool serialConnected;
         [DataMember] public bool meterConnected;
         [DataMember] public string serialState;

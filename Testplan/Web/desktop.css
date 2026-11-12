@@ -4,3 +4,4 @@ html,body{height:100%;overflow:hidden}body{background:var(--theme-workspace)}.re
 @media(max-height:850px){.topbar{height:48px}.commandbar{height:43px}.workspace{padding:7px}.upper{flex:.92}.recipe{flex:1.1}.recipe .body{padding:8px;gap:6px}.recipe-settings{padding:7px}.panel-header{height:35px;min-height:35px}.patterns .body{gap:8px}.field-grid{gap:7px}.uart .body{gap:8px}}
 
 .panel-header h2{white-space:nowrap;min-width:0}.panel-header .state-pill{max-width:75px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.panel-header{gap:6px}.ca .panel-header small{font-size:9px}
+#auth-current-account{font-size:12px;overflow-wrap:anywhere}.auth-contact{border-top:1px solid var(--theme-border);margin:18px 0 14px;padding-top:10px}.auth-contact p{font-size:12px;margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}#auth-error{color:#a33342}
