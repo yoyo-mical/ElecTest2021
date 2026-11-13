@@ -1,0 +1,46 @@
+nav.commandbar{display:none}
+/* Panel-owned operations replace the global command row. */
+#recipe .recipe-edit-toolbar{gap:5px;padding-bottom:9px;border-bottom:1px solid var(--theme-border)}
+#recipe .recipe-run-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex-shrink:0}
+#recipe .recipe-run-controls>button{font-size:11px;padding:5px 9px;min-height:32px}
+#recipe .recipe-run-controls [hidden]{display:none!important}
+#recipe .recipe-run-controls .summary{display:flex;align-items:center;gap:12px;margin-left:auto;font-size:10px;color:var(--theme-muted);flex-wrap:wrap}
+#recipe .recipe-run-controls .summary>.row{gap:5px}#recipe .recipe-run-controls .summary .mono{white-space:nowrap}
+#code #arm-send-target{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--theme-muted)}
+#recipe.expanded .recipe-run-controls{padding:10px 12px;border:1px solid var(--theme-border);border-radius:6px;background:var(--theme-chrome);gap:9px}
+#recipe.expanded .recipe-run-controls>button{font-size:12px;min-height:35px;padding:6px 12px}
+#recipe.expanded .recipe-run-controls .summary{font-size:11px}
+#chart-current-workspace{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow:hidden}
+#chart-current-workspace[hidden],#chart-gallery[hidden]{display:none!important}
+#chart-current-workspace>.chart-body{flex:1;min-height:0}
+#chart-current-workspace>.chart-body[hidden],#chart-current-workspace>#measurement-sheet[hidden]{display:none!important}
+#chart-current-workspace[data-mode=both]{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:0}
+#chart-current-workspace[data-mode=both]>.chart-body{border-right:1px solid var(--theme-border);min-width:0;overflow:hidden}
+#chart-current-workspace[data-mode=both]>#measurement-sheet{min-width:0;padding:16px;overflow:hidden}
+#chart-current-workspace[data-mode=both] .measurement-toolbar{gap:5px}#chart-current-workspace[data-mode=both] .measurement-toolbar button{font-size:10px;min-height:28px;padding:4px 6px}
+#chart-current-workspace[data-mode=both] .measurement-scroll th,#chart-current-workspace[data-mode=both] .measurement-scroll td{font-size:11px;padding:9px 10px}
+#chart-current-workspace[data-mode=both] .plot-wrap{min-height:160px}
+#chart .chart-gallery{display:flex;flex-direction:column;flex:1;min-height:0;padding:12px;gap:10px;background:var(--theme-workspace)}
+#chart .chart-gallery-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(240px,1fr);gap:12px;flex:1;min-height:0;overflow:auto;align-content:stretch;padding:1px}
+.result-chart-card{display:flex;flex-direction:column;min-width:0;min-height:240px;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:7px;padding:13px 14px;gap:7px}
+.result-chart-header,.result-chart-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+.result-chart-header h3{margin:0;min-width:0;font-size:12px;color:var(--theme-text);font-weight:600;overflow-wrap:anywhere}
+.result-group-id{font-size:10px;color:var(--theme-muted);white-space:nowrap;padding:3px 6px;background:var(--theme-chrome);border-radius:4px}
+.result-chart-meta{font-size:10px;color:var(--theme-muted)}.result-chart-plot{flex:1;min-width:0;min-height:145px}.result-chart-plot svg{display:block;width:100%;height:100%}
+.gallery-empty{font-size:12px;color:var(--theme-muted);padding:24px;grid-column:1/-1}
+#chart.expanded .chart-gallery{padding:18px 20px;gap:12px}
+#chart.expanded .chart-gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#chart.expanded .chart-gallery>.measurement-toolbar button{min-height:31px;font-size:11px}
+@container focus-panel (max-width:1250px){#chart.expanded .chart-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container focus-panel (max-width:1000px){#chart-current-workspace[data-mode=both]{grid-template-columns:1fr;grid-template-rows:minmax(240px,1.4fr) minmax(180px,1fr);overflow:auto}#chart-current-workspace[data-mode=both]>.chart-body{border-right:0;border-bottom:1px solid var(--theme-border)}}
+@container focus-panel (max-width:760px){#chart.expanded .chart-gallery-grid{grid-template-columns:1fr}#recipe.expanded .recipe-run-controls .summary{margin-left:0;width:100%}}
+
+#recipe .recipe-command-area{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex-shrink:0;padding-bottom:8px;border-bottom:1px solid var(--theme-border)}
+#recipe .recipe-edit-toolbar{flex:1 1 auto;border-bottom:0;padding-bottom:0;gap:5px}
+#recipe .recipe-run-controls{flex:0 0 auto;margin-left:auto;padding-left:10px;border-left:1px solid var(--theme-border)}
+#recipe .panel-actions .summary{display:flex;align-items:center;gap:10px;color:var(--theme-muted);font-size:10px;margin-right:6px}
+#recipe .panel-actions .summary .row{gap:5px}#recipe .panel-actions .summary .mono{white-space:nowrap}
+#recipe .panel-actions #recipe-count{display:none}
+#recipe.expanded .recipe-run-controls{margin-left:auto;border:1px solid var(--theme-border);padding:8px 10px}
+#recipe.expanded .panel-actions .summary{font-size:11px;margin-right:10px}
+#app-exit{min-height:29px;height:29px;padding:4px 10px;font-size:11px;border:1px solid var(--theme-border);background:var(--theme-surface);color:var(--theme-text)}

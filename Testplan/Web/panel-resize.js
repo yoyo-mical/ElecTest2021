@@ -90,6 +90,8 @@
     document.querySelector('[data-action="reset"]').addEventListener('click', reset);
     updateAria();
   }
-  install({id:'code-chart-split', parent:upper, first:code, axis:'x', firstVar:'--code-fr', secondVar:'--chart-fr', minimum:230, otherMinimum:260, orientation:'vertical', label:'调整脚本编辑与测量曲线宽度'});
+  const left=document.querySelector('.column.left'),uart=document.getElementById('uart'),meter=document.getElementById('ca');
+  if(left&&uart&&meter)install({id:'uart-ca-split',parent:left,first:uart,axis:'y',firstVar:'--uart-fr',secondVar:'--ca-fr',minimum:240,otherMinimum:220,orientation:'horizontal',label:'调整串口通信与色彩分析仪高度'});
+  install({id:'code-chart-split', parent:upper, first:code, axis:'x', firstVar:'--code-fr', secondVar:'--chart-fr', minimum:230, otherMinimum:260, orientation:'vertical', label:'调整脚本编辑与测量结果宽度'});
   install({id:'upper-recipe-split', parent:center, first:upper, axis:'y', firstVar:'--upper-fr', secondVar:'--recipe-fr', minimum:230, otherMinimum:260, orientation:'horizontal', label:'调整上半工作区与配方区高度'});
 })();

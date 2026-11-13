@@ -63,7 +63,7 @@ namespace Testplan
                 {
                     case 0:
                         {
-                            MessageBox.Show("运行");
+                            // Run status is shown in the workspace.
                             for (int i = 0; i < richTextBox1.Lines.Length; i++)
                             {
                                 
@@ -76,7 +76,8 @@ namespace Testplan
                                 string str = Regex.Replace(richTextBox1.Lines[i], @"/s+", " ");
                                 stringSplit(str);
                                 controlCodeRun(item);
-                                if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                                WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                                 {
                                    
                                     break;
@@ -102,7 +103,7 @@ namespace Testplan
                 {
                     case 0:
                         {
-                            MessageBox.Show("运行");
+                            // Run status is shown in the workspace.
                             for (int i = currentLineNum; i < richTextBox1.Lines.Length; i++)
                             {
                                 firstCharPosition = richTextBox1.GetFirstCharIndexFromLine(i);
@@ -112,7 +113,8 @@ namespace Testplan
                                 string str = Regex.Replace(richTextBox1.Lines[i], @"/s+", " ");
                                 stringSplit(str);
                                 controlCodeRun(item);
-                                if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                                WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                                 {
                                     
                                     break;
@@ -132,7 +134,8 @@ namespace Testplan
             {
                 //MainForm.ImageSwitch(sender, Convert.ToInt16(((PictureBox)sender).Tag.ToString()), ns3);
                 ns3 = 1 - ns3;
-                if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                 {
                     
                 }
@@ -458,6 +461,7 @@ namespace Testplan
         private void controlCodeRun(string str)
         {
             if (!AppLicense.AllowOperation()) return;
+            if (!WebCheckpoint()) return;
             DataChart.CurrentTest = str.Trim();
             switch (str)
             {
@@ -525,6 +529,7 @@ namespace Testplan
                         DataChart.fs.intEdit(0);
                         for (int codeint = codestart; codeint <= codeend; codeint += codestep)
                         {
+                            WebCheckpoint();
                             if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                             {
                                 break;
@@ -593,6 +598,7 @@ namespace Testplan
                         DataChart.fs.intEdit(0);
                         for (int codeint = 1; codeint <= 255; codeint += codestep)
                         {
+                            WebCheckpoint();
                             if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                             {
                                 break;
@@ -632,7 +638,8 @@ namespace Testplan
                         {
                             for (int igoto = gotoLine; igoto < thislineNumber; igoto++)
                             {
-                                if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                                WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                                 {
                                     break;
                                 }
@@ -783,7 +790,8 @@ namespace Testplan
             {
                 for (int codeint = codestart; codeint <= codeend; codeint += codestep)
                 {
-                    if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                    WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                     {
                         break;
                     }
@@ -812,7 +820,8 @@ namespace Testplan
             {
                 for (int codeint = codestart; codeint >= codeend; codeint -= codestep)
                 {
-                    if (ns1 == 1 && ns2 == 1 && ns3 == 1)
+                    WebCheckpoint();
+                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
                     {
                         break;
                     }

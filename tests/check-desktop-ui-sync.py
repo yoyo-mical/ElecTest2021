@@ -16,7 +16,7 @@ markup=(web/'index.html').read_text()
 assert re.findall(r'<script src="([^"]+)"',markup)==source['runtimeScripts']
 for file in (r/'tools/web-shared').iterdir():
  if file.is_file():assert (web/file.name).read_bytes()==file.read_bytes(),'Stale desktop shared asset: '+file.name
-assert 'pattern-color.js' not in markup and 'measurement-sheet.js' not in markup,'Public demo adapters must not ship'
+assert not any(name in markup for name in ['pattern-color.js','measurement-sheet.js','serial-console.js','chart-workspace.js','panel-actions.js','exit-confirm.js']),'Public demo adapters must not ship'
 assert (web/'workspace-extras.js').is_file()
 assert '经典深蓝' in (web/'native.js').read_text()
 assert not any('pointer-events:none' in rule for rule in (web/'desktop.css').read_text().split('}') if '.backend-busy #app select' in rule),'Theme blocked while running'

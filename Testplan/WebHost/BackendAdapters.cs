@@ -6,6 +6,15 @@ using System.Linq;
 using System.Windows.Forms;
 using UiControl=System.Windows.Forms.Control;
 namespace Testplan {
+    internal sealed class RecipePauseController {
+        internal bool Requested {get;private set;}
+        internal bool Paused {get;private set;}
+        internal void Set(bool value){Requested=value;}
+        internal bool Wait(Func<bool> stopped){
+            try{while(Requested&&!stopped()){Paused=true;Application.DoEvents();System.Threading.Thread.Sleep(10);}return !stopped();}
+            finally{Paused=false;}
+        }
+    }
     internal static class WebFields {
         internal static void Read(WebState state,string name,UiControl control) {
             var number=control as NumericUpDown;var check=control as CheckBox;
@@ -28,9 +37,9 @@ namespace Testplan {
         internal void WebDetach(){sp.DataReceived-=sp_DataReceived;}
         internal void WebInitialize(){UART_Load(this,EventArgs.Empty);WebScan();var handle=Handle;}
         internal void WebScan(){if(sp.IsOpen)throw new InvalidOperationException("请先关闭串口再刷新端口列表。");cbxComPort.Items.Clear();cbxComPort.Items.AddRange(System.IO.Ports.SerialPort.GetPortNames().OrderBy(x=>x).ToArray());if(cbxComPort.Items.Count>0)cbxComPort.SelectedIndex=0;}
-        internal void WebRead(WebState state){state.serialConnected=sp.IsOpen;state.serialState=connectionState.Text;state.serialLog=tbxRecvData.Text;WebFields.Read(state,"serial.port",cbxComPort);WebFields.Read(state,"serial.baud",cbxBaudRate);WebFields.Read(state,"serial.bits",cbxDataBits);WebFields.Read(state,"serial.stop",cbxStopBits);WebFields.Read(state,"serial.parity",cbxParity);state.fields["serial.send"]=tbxSendData.Text;state.fields["serial.hex"]=rbnSendHex.Checked.ToString().ToLowerInvariant();}
+        internal void WebRead(WebState state){state.serialConnected=sp.IsOpen;state.serialState=connectionState.Text;state.serialLog="";WebReadRx(state);WebFields.Read(state,"serial.port",cbxComPort);WebFields.Read(state,"serial.baud",cbxBaudRate);WebFields.Read(state,"serial.bits",cbxDataBits);WebFields.Read(state,"serial.stop",cbxStopBits);WebFields.Read(state,"serial.parity",cbxParity);state.fields["serial.send"]=tbxSendData.Text;state.fields["serial.hex"]=rbnSendHex.Checked.ToString().ToLowerInvariant();}
         internal void WebApply(Dictionary<string,string> fields){WebFields.Apply(fields,"serial.port",cbxComPort);WebFields.Apply(fields,"serial.baud",cbxBaudRate);WebFields.Apply(fields,"serial.bits",cbxDataBits);WebFields.Apply(fields,"serial.stop",cbxStopBits);WebFields.Apply(fields,"serial.parity",cbxParity);WebFields.Apply(fields,"serial.send",tbxSendData);if(fields!=null&&fields.ContainsKey("serial.hex")){if(fields["serial.hex"]!="true"&&fields["serial.hex"]!="false")throw new InvalidOperationException("串口显示模式无效。");rbnSendHex.Checked=fields["serial.hex"]=="true";rbnSendStr.Checked=!rbnSendHex.Checked;}}
-        internal void WebAction(string operation){switch(operation){case "serial.connect":btnOpenCom_Click(btnOpenCom,EventArgs.Empty);break;case "serial.scan":WebScan();break;case "serial.send":btnSend_Click(btnSend,EventArgs.Empty);break;case "serial.clear":btnCleanData_Click(btnCleanData,EventArgs.Empty);break;default:throw new InvalidOperationException("未知串口操作。");}}
+        internal void WebAction(string operation){switch(operation){case "serial.connect":btnOpenCom_Click(btnOpenCom,EventArgs.Empty);break;case "serial.scan":WebScan();break;case "serial.send":throw new InvalidOperationException("发送必须携带独立格式参数。");case "serial.clear":WebClearRx();break;default:throw new InvalidOperationException("未知串口操作。");}}
     }
     public partial class CA410 {
         private static bool webMeasurementAvailable;
@@ -40,6 +49,7 @@ namespace Testplan {
     }
     public partial class ARMCode {
         internal void WebDetach(){fs.strevent-=codeEditControl;fs.strevent1-=Bestvcomcode;fs.intintstrstrevent-=dataAdd;fs.intstrevent-=dataColAdd;fs.strstrevent-=saveCsv;}
+        internal bool WebHasSheet {get{return dataGridView2.Columns.Count>0;}}
         internal void WebRead(WebState state){state.script=richTextBox1.Text;var values=new[]{numericUpDown1,numericUpDown2,numericUpDown3,numericUpDown4,numericUpDown5,numericUpDown6};var names=new[]{"vgh","vgl","vcom","ckv","ckh","eq"};for(int i=0;i<6;i++)WebFields.Read(state,"arm."+names[i],values[i]);state.sheetColumns=dataGridView2.Columns.Cast<DataGridViewColumn>().Select(c=>c.HeaderText).ToArray();foreach(DataGridViewRow row in dataGridView2.Rows)if(!row.IsNewRow)state.sheet.Add(row.Cells.Cast<DataGridViewCell>().Select(c=>Convert.ToString(c.Value)).ToArray());}
         internal void WebApply(Dictionary<string,string> fields){var values=new[]{numericUpDown1,numericUpDown2,numericUpDown3,numericUpDown4,numericUpDown5,numericUpDown6};var names=new[]{"vgh","vgl","vcom","ckv","ckh","eq"};for(int i=0;i<6;i++)WebFields.Apply(fields,"arm."+names[i],values[i]);WebFields.Apply(fields,"arm.script",richTextBox1);}
         internal void WebAction(string operation,WebArguments args){richTextBox1.Select(Math.Max(0,Math.Min(args.selectionStart,richTextBox1.TextLength)),Math.Max(0,Math.Min(args.selectionLength,richTextBox1.TextLength-Math.Max(0,Math.Min(args.selectionStart,richTextBox1.TextLength)))));switch(operation){case "arm.format":pictureBox1_Click(pictureBox1,EventArgs.Empty);break;case "arm.comment":pictureBox5_Click(pictureBox5,EventArgs.Empty);break;case "arm.download":pictureBox2_Click(pictureBox2,EventArgs.Empty);break;case "arm.clear":pictureBox4_Click(pictureBox4,EventArgs.Empty);break;case "sheet.export":pictureBox6_Click(pictureBox6,EventArgs.Empty);break;case "sheet.clear":pictureBox3_Click(pictureBox3,EventArgs.Empty);break;default:throw new InvalidOperationException("未知脚本操作。");}}
@@ -52,7 +62,12 @@ namespace Testplan {
             if(args.recipeRuns!=null){if(args.recipeRuns.Count>10000||args.recipeRuns.Sum(r=>r==null||r.text==null?0:r.text.Length)>200000)throw new InvalidOperationException("配方过长。");foreach(var run in args.recipeRuns)if(run==null||run.text==null)throw new InvalidOperationException("配方格式无效。");var text=string.Concat(args.recipeRuns.Select(r=>r.text));if(text!=richTextBox1.Text||args.recipeRuns.Any(r=>r.bold||r.italic||!string.IsNullOrEmpty(r.color))){richTextBox1.Clear();foreach(var run in args.recipeRuns){richTextBox1.SelectionFont=new Font("Consolas",10f,(run.bold?FontStyle.Bold:FontStyle.Regular)|(run.italic?FontStyle.Italic:FontStyle.Regular));Color color=Color.Black;if(!string.IsNullOrEmpty(run.color)&&System.Text.RegularExpressions.Regex.IsMatch(run.color,"^#[0-9a-fA-F]{6}$"))color=ColorTranslator.FromHtml(run.color);richTextBox1.SelectionColor=color;richTextBox1.AppendText(run.text);}}}
         }
         internal List<WebTextRun> WebRichText(){var runs=new List<WebTextRun>();int start=richTextBox1.SelectionStart,length=richTextBox1.SelectionLength;var text=richTextBox1.Text;WebTextRun last=null;int runStart=0;for(int i=0;i<text.Length;i++){richTextBox1.Select(i,1);var font=richTextBox1.SelectionFont;var selectedColor=richTextBox1.SelectionColor;var color="#"+selectedColor.R.ToString("X2")+selectedColor.G.ToString("X2")+selectedColor.B.ToString("X2");if(last==null||last.bold!=(font!=null&&font.Bold)||last.italic!=(font!=null&&font.Italic)||last.color!=color){if(last!=null)last.text=text.Substring(runStart,i-runStart);runStart=i;last=new WebTextRun{text="",bold=font!=null&&font.Bold,italic=font!=null&&font.Italic,color=color};runs.Add(last);}}if(last!=null)last.text=text.Substring(runStart);richTextBox1.Select(start,length);return runs;}
-        internal void WebStop(){ns1=ns2=ns3=1;}
+        private readonly RecipePauseController pauseController=new RecipePauseController();
+        internal bool WebPauseRequested {get{return pauseController.Requested;}}
+        internal bool WebPaused {get{return pauseController.Paused;}}
+        internal void WebSetPause(bool value){pauseController.Set(value);}
+        private bool WebCheckpoint(){return pauseController.Wait(()=>ns1==1&&ns2==1&&ns3==1);}
+        internal void WebStop(){pauseController.Set(false);ns1=ns2=ns3=1;}
         internal void WebAction(string operation,WebArguments args){richTextBox1.Select(Math.Max(0,Math.Min(args.selectionStart,richTextBox1.TextLength)),Math.Max(0,Math.Min(args.selectionLength,richTextBox1.TextLength-Math.Max(0,Math.Min(args.selectionStart,richTextBox1.TextLength)))));currentLineNum=richTextBox1.GetLineFromCharIndex(richTextBox1.SelectionStart);switch(operation){case "recipe.run":WebStop();pictureBox1_Click_1(pictureBox1,EventArgs.Empty);break;case "recipe.current":WebStop();pictureBox10_Click(pictureBox10,EventArgs.Empty);break;case "recipe.step":WebStop();pictureBox4_Click(pictureBox4,EventArgs.Empty);break;case "recipe.format":pictureBox2_Click(pictureBox2,EventArgs.Empty);break;case "recipe.add":pictureBox3_Click(pictureBox3,EventArgs.Empty);break;case "recipe.up":pictureBox8_Click(pictureBox8,EventArgs.Empty);break;case "recipe.down":pictureBox9_Click(pictureBox9,EventArgs.Empty);break;case "recipe.clear":pictureBox5_Click(pictureBox5,EventArgs.Empty);break;case "recipe.import":pictureBox6_Click(pictureBox6,EventArgs.Empty);break;case "recipe.export":pictureBox7_Click(pictureBox7,EventArgs.Empty);break;case "recipe.browse":button1_Click(button1,EventArgs.Empty);break;default:throw new InvalidOperationException("未知配方操作。");}}
     }
     public partial class Pattern {

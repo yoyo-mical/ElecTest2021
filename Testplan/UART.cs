@@ -197,17 +197,11 @@ namespace Testplan
             sp.ReadTimeout = -1;
             sp.RtsEnable = true;
             sp.ReceivedBytesThreshold = 1;
+            sp.DataReceived -= sp_DataReceived;
             sp.DataReceived += new SerialDataReceivedEventHandler(sp_DataReceived);
 
 
-            if (rbnSendHex.Checked)
-            {
-                isHex = true;
-            }
-            else
-            {
-                isHex = false;
-            }
+            isHex = true; // Device protocol remains HEX; manual text send is independent.
          }
 
         private void btnOpenCom_Click(object sender, EventArgs e)
@@ -362,11 +356,15 @@ namespace Testplan
             int n = sp.BytesToRead;//先记录下来，避免某种原因，人为的原因，操作几次之间时间长，缓存不一致
             byte[] buf = new byte[n];//声明一个临时数组存储当前来的串口数据
             cntReceived += n;//增加接收计数
-            sp.Read(buf, 0, n);//读取缓冲数据
-            builder.Clear();//清除字符串构造器的内容
+            int actualRead = sp.Read(buf, 0, n);
+            WebReceive(buf.Take(actualRead).ToArray());//读取缓冲数据
+            // Render asynchronously so closing the port never waits on a blocked UI Invoke.
             //因为要访问ui资源，所以需要使用invoke方式同步ui。
-            this.Invoke((EventHandler)(delegate
+            if (IsDisposed || Disposing || !IsHandleCreated) return;
+            try { BeginInvoke((EventHandler)(delegate
             {
+                if (IsDisposed || Disposing) return;
+                builder.Clear();
                 //判断是否是显示为16进制;
                 if (isHex)
                 {
@@ -387,7 +385,7 @@ namespace Testplan
                 this.tbxRecvData.AppendText(builder.ToString());
                 //修改接收计数
                 //labelGetCount.Text = "Get:" + cntReceived.ToString();
-            }));
+            })); } catch (InvalidOperationException) { /* Window is closing. */ }
            
         }
 

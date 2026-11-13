@@ -14,6 +14,7 @@ namespace Testplan {
     [DataContract] internal sealed class WebArguments {
         [DataMember] public Dictionary<string,string> fields;
         [DataMember] public string path;
+        [DataMember] public string text;
         [DataMember] public bool savePath;
         [DataMember] public string pattern;
         [DataMember] public int selectionStart;
@@ -30,9 +31,20 @@ namespace Testplan {
         [DataMember] public string x;
         [DataMember] public double y;
     }
+    [DataContract] internal sealed class WebMeasurementGroup {
+        [DataMember] public int runId;
+        [DataMember] public string testKey,title,metric,unit,axisX;
+        [DataMember] public bool hex;
+        [DataMember] public int decimals=4;
+        [DataMember] public List<WebPoint> points=new List<WebPoint>();
+    }
     [DataContract] internal sealed class WebState {
         [DataMember] public bool authorized;
         [DataMember] public bool busy;
+        [DataMember] public bool runningRecipe,paused,pauseRequested;
+        [DataMember] public string serialRxHex;
+        [DataMember] public long serialRxTotal,serialRxDropped;
+        [DataMember] public List<WebMeasurementGroup> groups=new List<WebMeasurementGroup>();
         [DataMember] public string account;
         [DataMember] public string edition;
         [DataMember] public string error;

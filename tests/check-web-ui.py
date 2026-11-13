@@ -3,14 +3,14 @@ import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];assets=root/'Testplan/Web'
 fixture={
- 'authorized':False,'busy':False,'configuredPath':'','account':'BRIDGE-TEST（非硬件运行）','edition':'Standard','administrator':'TEST ADMIN','contact':'联系管理员 <b>plain text</b>','error':'','serialConnected':False,'meterConnected':False,'serialState':'串口未连接','meterState':'仪器未连接','serialLog':'','script':'','recipe':'','currentLine':0,'fields':{},'enabled':{},'choices':{},'readings':{},'test':'','metric':'Lv','unit':'cd/m²','points':[],'sheetColumns':[],'sheet':[]
+ 'authorized':False,'busy':False,'configuredPath':'','account':'BRIDGE-TEST（非硬件运行）','edition':'Standard','administrator':'TEST ADMIN','contact':'联系管理员 <b>plain text</b>','error':'','serialConnected':False,'meterConnected':False,'serialState':'串口未连接','meterState':'仪器未连接','serialLog':'','script':'','recipe':'','currentLine':0,'fields':{},'enabled':{},'choices':{},'readings':{},'test':'','metric':'Lv','unit':'cd/m²','points':[],'sheetColumns':[],'sheet':[],'groups':[],'serialRxHex':'','serialRxTotal':0,'serialRxDropped':0,'runningRecipe':False,'paused':False,'pauseRequested':False
 }
 for key,values in {'serial.port':['COM1'],'serial.baud':['115200'],'serial.bits':['8'],'serial.stop':['1'],'serial.parity':['无'],'recipe.item':['Delay','Pattern','Gamma','VCOM','VGH','VGL','CKH','CKV','Crosstalk','Flicker','DownLoad','Goto','Position','Lv','Read','Save'],'recipe.preset':['NA','White','Black','Gray','Red','Green','Blue','Flicker','PixelCheck','DotCheck','Crosstalk-W','Crosstalk-B']}.items():
  fixture['choices'][key]=values;fixture['fields'][key]=values[0]
 for prefix,names in [('arm',['vgh','vgl','vcom','ckv','ckh','eq']),('recipe',['start','end','step','delay','time','goto']),('pattern',['red','green','blue','back','gray'])]:
  for name in names:fixture['fields'][prefix+'.'+name]='0'
 fixture['fields'].update({'serial.send':'','serial.hex':'true','meter.mode':'JEITA','recipe.pattern':'','recipe.download':'','recipe.path':'','recipe.downcom':'false','pattern.width':'','pattern.height':''})
-bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);const denied=m.operation==='authorize'&&!m.args.path?.trim();if(m.operation==='authorize'&&!denied)window.testState.authorized=true;if(m.operation!=='stop')Object.assign(window.testState.fields,m.args.fields||{});const reply={type:'reply',id:m.id,ok:!denied,error:denied?'请配置授权名单路径':'',state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
+bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);const denied=m.operation==='authorize'&&!m.args.path?.trim();if(m.operation==='authorize'&&!denied)window.testState.authorized=true;if(m.operation==='pause'){window.testState.paused=true;window.testState.pauseRequested=true;}if(m.operation==='resume'){window.testState.paused=false;window.testState.pauseRequested=false;}if(m.operation==='stop'){window.testState.busy=false;window.testState.runningRecipe=false;window.testState.paused=false;window.testState.pauseRequested=false;}if(m.operation!=='stop')Object.assign(window.testState.fields,m.args.fields||{});const reply={type:'reply',id:m.id,ok:!denied,error:denied?'请配置授权名单路径':'',state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
  def route_page(page):
@@ -38,7 +38,7 @@ with sync_playwright() as p:
  assert page.locator('#plot .plot-point').count()==0
  assert page.locator('#editor').input_value()==''
  assert page.locator('#recipe-rows tr').count()==0
- assert page.locator('[data-chart-view=compare]').is_disabled()
+ assert page.locator('[data-chart-view=gallery]').is_enabled();assert page.locator('.commandbar').count()==0;assert page.locator('#chart h2').inner_text()=='测量结果'
  page.click('[data-action=send]');page.wait_for_timeout(50)
  assert page.evaluate('testRequests.at(-1).operation')=='serial.send'
  page.click('[data-action=measure]');page.wait_for_timeout(50)
@@ -67,7 +67,7 @@ with sync_playwright() as p:
  request=page.evaluate('testRequests.at(-1)');assert request['operation']=='pattern.gray';assert request['args']['fields']=={'pattern.gray':'255'}
  assert page.locator('#red').input_value()=='128'
  page.click('#apply-rgb');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).args.fields["pattern.red"]')=='128'
- for handle,panel,axis,delta in [('#code-chart-split','#code','width',45),('#upper-recipe-split','.upper','height',30)]:
+ for handle,panel,axis,delta in [('#code-chart-split','#code','width',45),('#upper-recipe-split','.upper','height',30),('#uart-ca-split','#uart','height',25)]:
   before=page.locator(panel).bounding_box()[axis];box=page.locator(handle).bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
   page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+(delta if axis=='width' else 0),y+(delta if axis=='height' else 0),steps=6);page.mouse.up()
   assert page.locator(panel).bounding_box()[axis]>before+15
@@ -88,11 +88,28 @@ with sync_playwright() as p:
  page.click('#sheet-clear-records');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='sheet.clear'
  page.click('[data-code-tab=code-view]')
  page.click('[data-chart-view=current]')
- page.evaluate('testPush({busy:true})');assert page.locator('#raw-recipe').get_attribute('contenteditable')=='false'
+ page.evaluate('testPush({busy:true,runningRecipe:true})');assert page.locator('#raw-recipe').get_attribute('contenteditable')=='false'
  assert page.locator('#run-head').is_disabled();assert page.locator('#apply-rgb').is_disabled()
  page.select_option('#desktop-theme','warm');assert page.locator('html').get_attribute('data-theme')=='warm'
  page.click('#measurement-sheet-tab');assert page.locator('#measurement-sheet').is_visible()
- page.click('[data-chart-view=current]');page.click('[data-action=pause]');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='stop'
+ page.click('[data-chart-view=current]');page.click('[data-action=pause]');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='pause'
+ page.click('#native-resume');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='resume'
+ page.click('#native-stop');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='stop'
+ # Newly ported native views and independent real-byte rendering.
+ page.evaluate('testPush({serialRxHex:"52 65 61 64 0D 0A",serialRxTotal:6})');assert page.locator('#serial-log').inner_text().startswith('Read')
+ page.evaluate('testPush({})');assert page.locator('#serial-log').inner_text().startswith('Read')
+ page.click('#rx-hex');assert page.locator('#serial-log').inner_text()=='52 65 61 64 0D 0A';page.click('#rx-ascii')
+ page.check('input[name=encoding][value="字符串"]');page.select_option('#send-ending','crlf');page.fill('#send-data','Read');page.click('[data-action=send]');page.wait_for_timeout(40)
+ request=page.evaluate('testRequests.at(-1)');assert request['operation']=='serial.send';assert request['args']['fields']=={'serial.send':'Read','serial.sendMode':'ASCII','serial.ending':'crlf'}
+ page.evaluate('(s)=>testPush(s)',{'meterConnected':True,'meterState':'仪器已连接','script':'// test\n 01 VGH\n'});assert 'is-connected' in page.locator('#ca-connect').get_attribute('class')
+ page.click('[data-code-tab=sheet-view]');assert page.locator('#script-instruction-table tbody tr').count()==3;page.locator('#script-instruction-table tbody tr').nth(1).dblclick();assert page.locator('#editor').is_visible()
+ assert page.locator('#native-sheet').evaluate('(e)=>!!e.closest("#chart")&&!e.closest("#code")')
+ page.click('#chart-combined-tab');assert page.locator('.chart-body').is_visible() and page.locator('#measurement-sheet').is_visible();page.keyboard.press('Escape')
+ fixture_groups=[{'runId':i+1,'testKey':name,'title':name,'metric':'JEITA' if name=='VCOM' else 'Lv','unit':'dB' if name=='VCOM' else 'cd/m²','axisX':'原始码值','hex':True,'decimals':3,'points':[{'x':'10','y':i+1},{'x':'11','y':i+2}]} for i,name in enumerate(['VGH','VCOM','Gamma','VGL','Gray','CKV'])]
+ page.evaluate('(groups)=>testPush({groups})',fixture_groups);page.click('[data-chart-view=gallery]');assert page.locator('.result-chart-card').count()==6;assert 'dB' in page.locator('.result-chart-card[data-test-key=VCOM]').inner_text();page.keyboard.press('Escape')
+ for panel in ['uart','ca','code','chart','recipe','patterns']:
+  page.click('[data-expand='+panel+']');assert page.locator('.panel.expanded').count()==1;assert page.locator('#'+panel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+2');page.keyboard.press('Escape')
+ page.click('#app-exit');page.wait_for_timeout(40);assert page.evaluate('testRequests.at(-1).operation')=='exit'
  page.evaluate('testPush({authorized:false,busy:false,error:"授权已到期"})');assert page.locator('#auth-screen').is_visible();assert page.locator('#plot .plot-point').count()==0
  page.evaluate('testPush({authorized:true,error:"",points:[],recipe:"",script:"",test:""})');page.wait_for_timeout(100)
  page.evaluate('document.querySelector(".top-right>.badge").textContent="桥接测试 · 无硬件"')

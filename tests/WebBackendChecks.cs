@@ -22,6 +22,10 @@ class WebBackendChecks {
                 var state=backend.Execute(Request(operation)).state;
                 Check(state.fields["pattern.red"]=="128"&&state.fields["pattern.green"]=="0"&&state.fields["pattern.blue"]=="0"&&state.fields["pattern.gray"]=="255",operation+" preserves both input groups after actual SerialPort.Write");
             }
+            backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","01 02"},{"serial.sendMode","HEX"},{"serial.ending","crlf"}}));
+            backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","Read"},{"serial.sendMode","ASCII"},{"serial.ending","crlf"}}));
+            Denied(()=>backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","AA G0"},{"serial.sendMode","HEX"}})),"invalid manual HEX rejected before any bytes written");
+            Check(UART.isHex,"manual ASCII does not change original device HEX mode");
         } finally {UART.isOpen=false;UART.sp.Close();}
     }
     [STAThread]static void Main(string[] args){
@@ -50,6 +54,20 @@ class WebBackendChecks {
             var csv=backend.ChartCsv();Check(csv.Contains("\"10\",12.5")&&!csv.Contains("演示"),"current CSV contains exact original samples without interpolation or demo data");
             DataChart.fs.intstrstrEdit(0,"=malicious","7");Check(backend.ChartCsv().Contains("\"'=malicious\",7"),"CSV text labels are quoted and formula-safe");
             var encoded=WebJson.Encode(new WebReply{id="safe",ok=true,state=state});Check(WebJson.Decode<WebReply>(encoded).state.points[0].y==12.5,"JSON snapshot round-trip preserves sample");
+            DataChart.CurrentTest="Gamma";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"1","300");
+            var archived=backend.Snapshot();Check(archived.groups.Count==2&&archived.groups[0].points[0].y==12.5&&archived.groups[1].testKey=="Gamma","new curve keeps previous real sample group and independent metadata");
+            DataChart.CurrentTest="Delay";Check(backend.Snapshot().test=="Gamma","nonmeasurement recipe commands do not relabel previous curve");
+            Check(WebJson.Decode<WebReply>(WebJson.Encode(new WebReply{state=archived})).state.groups[0].unit=="dB","group contract preserves real unit after serialization");
+            var serial=(UART)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(UART)).GetValue(backend);
+            serial.WebReceive(new byte[]{65,13,10,255});Check(backend.Snapshot().serialRxHex=="41 0D 0A FF","raw RX retains exact bytes independent of display format");
+            backend.Execute(Request("set",new Dictionary<string,string>{{"serial.send","keep me"}}));var cleared=backend.Execute(Request("serial.clear")).state;Check(cleared.serialRxTotal==0&&cleared.serialRxHex==""&&cleared.fields["serial.send"]=="keep me","clearing RX preserves manual transmit input");
+            Check(SerialPayload.Parse("01 02","HEX","crlf").SequenceEqual(new byte[]{1,2}),"HEX never appends a text ending");
+            Check(SerialPayload.Parse("Read","ASCII","crlf").SequenceEqual(new byte[]{82,101,97,100,13,10}),"ASCII appends exact requested CRLF");
+            Denied(()=>SerialPayload.Parse("AA 5","HEX","none"),"odd HEX rejected as whole command");Denied(()=>SerialPayload.Parse("中","ASCII","none"),"nonASCII rejected instead of lossy replacement");
+            Denied(()=>backend.Pause(true),"idle backend cannot pause");
+            var pause=new RecipePauseController();pause.Set(true);bool observedPause=false,stopped=false;
+            using(var timer=new Timer{Interval=35}){timer.Tick+=(s,e)=>{observedPause=pause.Paused;pause.Set(false);timer.Stop();};timer.Start();Check(pause.Wait(()=>stopped)&&observedPause&&!pause.Paused,"cooperative boundary pauses and resumes original execution loop");}
+            pause.Set(true);using(var timer=new Timer{Interval=35}){timer.Tick+=(s,e)=>{stopped=true;pause.Set(false);timer.Stop();};timer.Start();Check(!pause.Wait(()=>stopped)&&!pause.Requested,"stop releases paused checkpoint without executing a new step");}
             var hostile=Request("set",new Dictionary<string,string>{{"arm.script","</script><script>alert(1)</script>"}});reply=backend.Execute(hostile);Check(reply.state.script==hostile.args.fields["arm.script"],"script-like editor text stays data in C#");
             if(args.Length>1) CheckPatternWire(backend,args[1]);
             AppLicense.Lock("test shutdown");Denied(()=>backend.Execute(Request("recipe.run")),"explicit shutdown lock blocks execution");Denied(()=>backend.Snapshot(),"explicit shutdown lock blocks result publication");backend.Stop();Check(true,"stop remains callable after explicit lock");

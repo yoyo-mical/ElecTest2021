@@ -7,9 +7,12 @@
     "native.js",
     "panel-resize.js",
     "serial-ascii.js",
-    "workspace-extras.js"
+    "workspace-extras.js",
+    "native-workspace.js",
+    "panel-focus.js",
+    "script-sheet.js"
   ],
   "sharedUiSource": "tools/web-shared",
-  "syncBaseline": "public site v6; desktop integration 2026-11-13",
+  "syncBaseline": "HTML review v7 (544ea8c); native desktop r6 2026-11-13",
   "previewSimulationIncluded": false
 }
