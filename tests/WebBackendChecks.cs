@@ -47,6 +47,8 @@ class WebBackendChecks {
             Denied(()=>backend.Execute(Request("process.start")),"arbitrary native operations rejected");
             Denied(()=>backend.Execute(Request("set",new Dictionary<string,string>{{"arm.vgh","not-hex"}})),"invalid original HEX parameter rejected");
             DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"10","12.5");state=backend.Snapshot();Check(state.points.Count==1&&state.points[0].x=="10"&&state.points[0].y==12.5,"original chart event bus forwards exact sample values");
+            var csv=backend.ChartCsv();Check(csv.Contains("\"10\",12.5")&&!csv.Contains("演示"),"current CSV contains exact original samples without interpolation or demo data");
+            DataChart.fs.intstrstrEdit(0,"=malicious","7");Check(backend.ChartCsv().Contains("\"'=malicious\",7"),"CSV text labels are quoted and formula-safe");
             var encoded=WebJson.Encode(new WebReply{id="safe",ok=true,state=state});Check(WebJson.Decode<WebReply>(encoded).state.points[0].y==12.5,"JSON snapshot round-trip preserves sample");
             var hostile=Request("set",new Dictionary<string,string>{{"arm.script","</script><script>alert(1)</script>"}});reply=backend.Execute(hostile);Check(reply.state.script==hostile.args.fields["arm.script"],"script-like editor text stays data in C#");
             if(args.Length>1) CheckPatternWire(backend,args[1]);

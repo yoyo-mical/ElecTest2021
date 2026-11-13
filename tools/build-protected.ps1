@@ -12,6 +12,8 @@ Push-Location $repo
 try {
     python tools/generate-web-integrity.py --check
     RequireSuccess 'Reviewed UI hashes'
+    python tests/check-desktop-ui-sync.py
+    RequireSuccess 'Reviewed desktop shared assets'
     nuget restore ElecTest2026.sln -NonInteractive
     RequireSuccess 'Dependency restore'
     nuget install Obfuscar -Version 2.2.50 -OutputDirectory packages -NonInteractive

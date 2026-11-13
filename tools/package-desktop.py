@@ -16,7 +16,7 @@ if (src/'WebView2Runtime').is_dir():shutil.copytree(src/'WebView2Runtime',dst/'W
 for name in ['BUILD-INFO.json','NATIVE-IMPORTS.json']:
  if (src/name).is_file():shutil.copy2(src/name,dst/name)
 for file in (r/'tools/windows-diagnostics').iterdir():shutil.copy2(file,dst/file.name)
-(out/'settings.json').write_text(json.dumps({'licensePath':'','administrator':'Wuhao Studio','contact':'请联系管理员开通 ElecTest2026 权限'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+(out/'settings.json').write_text(json.dumps({'licensePath':'','administrator':'Wuhao Studio','contact':'请飞书联系吴浩开通 ElecTest2026 权限'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 (dst/'使用说明.txt').write_text('''ElecTest2026 便携结构测试包
 
 根目录只保留：ElecTest2026.exe、settings.json、程序及运行组件。
@@ -28,8 +28,11 @@ for file in (r/'tools/windows-diagnostics').iterdir():shutil.copy2(file,dst/file
 授权路径保存到根目录settings.json，启动检查后本次运行不重复校验。
 仍需.NET Framework4.8、WebView2 Runtime、原厂驱动以及VC++2015–2022和VC++2010的x86运行库。
 如有启动错误，可运行本目录START-DIAGNOSTIC.cmd；日志在%LOCALAPPDATA%\\ElecTest2026。
-本包用于结构与图标检查，未签名，未完成Windows启动或仪器验收。网页最新功能仍按确认后统一接入桌面版的流程推进。
+本包已接入分隔拖动、ASCII转换、独立RGB/Gray分组、真实采样Sheet及经典深蓝主题。
+运行时保留主题和查看操作；停止为退出当前流程，不支持暂停续跑，需等待当前设备调用安全返回。
+本包未签名，自动检查不代表Windows启动或仪器验收；具体更新及待验项见发布说明。
 ''',encoding='utf-8-sig')
+shutil.copy2(r/'docs/DESKTOP-R5-20261113.md',dst/'本轮更新与验证.md')
 manifest={'layout':'root-entry-settings-components','rootEntries':['ElecTest2026.exe','settings.json',folder],'licenseBase':'package root','files':{str(f.relative_to(out)).replace('\\','/'):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(out.rglob('*')) if f.is_file()}}
 (dst/'PACKAGE-INFO.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 assert sorted(f.name for f in out.iterdir())==sorted(manifest['rootEntries'])

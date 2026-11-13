@@ -13,7 +13,7 @@ namespace Testplan {
         private readonly Timer stateTimer=new Timer{Interval=500};
         private string path="",lastError="";
         private LicenseSettings licenseSettings = new LicenseSettings();
-        private bool closed,refreshing,ready,authorized;
+        private bool closed,refreshing,ready,authorized,operationQueued,cancelQueued;
         private readonly Label failure=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Visible=false,Padding=new Padding(30)};
         public WebWorkspaceForm(){
             Text="ElecTest2026 · Design by Wuhao Studio";Font=new Font("Segoe UI",9f);AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);MinimumSize=new Size(900,650);Size=new Size(1600,980);StartPosition=FormStartPosition.CenterScreen;
@@ -22,7 +22,7 @@ namespace Testplan {
             Controls.Add(failure);AppLicense.Locked+=OnLocked;
             Shown+=async(s,e)=>await StartBrowser();
             stateTimer.Tick+=(s,e)=>PushState();
-            FormClosing+=(s,e)=>{if(backend!=null&&backend.Busy){backend.Stop();e.Cancel=true;lastError="正在停止当前操作，请待本次设备调用返回后再关闭。";PushState();}};
+            FormClosing+=(s,e)=>{if(operationQueued||(backend!=null&&backend.Busy)){cancelQueued=true;if(backend!=null)backend.Stop();e.Cancel=true;lastError="正在停止当前操作，请待本次设备调用返回后再关闭。";PushState();}};
             FormClosed+=(s,e)=>{closed=true;stateTimer.Dispose();AppLicense.Locked-=OnLocked;if(backend!=null)backend.Dispose();AppLicense.Dispose();if(browser!=null)browser.Dispose();};
         }
         private async Task StartBrowser(){
@@ -94,10 +94,21 @@ namespace Testplan {
                 var args=request.args??new WebArguments();
                 if(request.operation=="hello"){Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 if(request.operation=="authorize"){await RefreshAuthorization(args.path??path,args.savePath);Post(new WebReply{id=request.id,ok=true,state=State()});return;}
-                if(request.operation=="stop"){if(backend!=null)backend.Stop();Post(new WebReply{id=request.id,ok=true,state=State()});return;}
+                if(request.operation=="stop"){if(operationQueued)cancelQueued=true;if(backend!=null)backend.Stop();Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 if(request.operation=="disconnect"){if(backend!=null){if(backend.Busy){backend.Stop();throw new InvalidOperationException("停止请求已提交；请待当前设备调用返回后再次断开。");}backend.Disconnect();}Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 AppLicense.Ensure();if(backend==null)throw new UnauthorizedAccessException("请先完成授权检查。");
-                Post(backend.Execute(request));
+                if(operationQueued||backend.Busy)throw new InvalidOperationException("当前操作仍在执行，请先停止或等待返回。");
+                // Unwind WebView2's message callback before running legacy STA code.
+                // DoEvents in the original flow can then deliver later stop messages.
+                operationQueued=true;cancelQueued=false;
+                var scheduled=request;
+                BeginInvoke(new Action(()=>{
+                    operationQueued=false;
+                    if(closed)return;
+                    if(cancelQueued){cancelQueued=false;Post(new WebReply{id=scheduled.id,ok=true,state=State()});return;}
+                    try{Post(backend.Execute(scheduled));}
+                    catch(Exception ex){Post(new WebReply{id=scheduled.id,ok=false,error=ex.Message,state=State()});}
+                }));
             }catch(Exception ex){Post(new WebReply{id=request!=null?request.id:"",ok=false,error=ex.Message,state=State()});}
         }
     }

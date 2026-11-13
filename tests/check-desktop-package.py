@@ -1,6 +1,6 @@
 """Static package/PE/resource checks; does not imply Windows startup acceptance."""
 from pathlib import Path
-import sys,struct,hashlib,json
+import sys,struct,hashlib,json,subprocess
 root=Path(sys.argv[1]);components=root/'程序及运行组件';icon=Path(__file__).resolve().parents[1]/'Testplan/Branding/ElecTest2026.ico'
 assert sorted(p.name for p in root.iterdir())==sorted(['ElecTest2026.exe','settings.json','程序及运行组件'])
 assert json.loads((root/'settings.json').read_text())['licensePath']==''
@@ -35,3 +35,5 @@ assert not any(p.suffix.lower() in ['.pdb','.cs','.cpp','.c','.lib'] or p.name.l
 manifest=json.loads((components/'PACKAGE-INFO.json').read_text())
 for relative,h in manifest['files'].items():assert hashlib.sha256((root/relative).read_bytes()).hexdigest()==h
 print('PASS exactly 3 root entries, native x86 GUI entry, managed x86 main, identical 7-size icons, root-only settings, SHA256 manifest, no source/PDB/mapping')
+
+subprocess.run(['python3',str(Path(__file__).with_name('check-desktop-ui-sync.py')),str(components/'Web')],check=True)

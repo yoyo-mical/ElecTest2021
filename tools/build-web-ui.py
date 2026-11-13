@@ -1,6 +1,6 @@
 """Reuse approved preview markup/styles; ship no preview simulation JavaScript."""
 from pathlib import Path
-import re,json,hashlib
+import re,json,hashlib,shutil
 root=Path(__file__).resolve().parents[1];source=root/'design-preview/index.html';out=root/'Testplan/Web';out.mkdir(exist_ok=True)
 s=source.read_text();defs=json.loads(re.search(r'const defs=(\[.*?\]);let patternIndex',s,re.S)[1])
 # All scripts are replaced, not overridden: no seeded curves, fake connections or fake recipe executor ships.
@@ -12,8 +12,8 @@ s=re.sub(r'<footer class="help">.*?</footer>','',s,flags=re.S)
 s=re.sub(r'(<select id="port">).*?(</select>)',r'\1\2',s,flags=re.S)
 s=s.replace('实测点（演示）','C# 实测点').replace('等待演示采样…','等待实测数据…').replace('当前测试图案（演示）','当前原图案预览').replace('完整工作台设计预览','本机测试工作台')
 s=re.sub(r'<span id="previous-legend".*?</span>','',s,flags=re.S)
-s=s.replace('</head>' ,'<link rel="stylesheet" href="desktop.css"></head>')
-s=s.replace('</body>','''<div id="auth-screen" role="dialog" aria-modal="true" aria-label="ElecTest2026 授权"><div class="auth-card"><div class="eyebrow">WUHAO STUDIO</div><h1>ElecTest2026</h1><p>Design by Wuhao Studio</p><p id="auth-current-account">Windows 账号：—</p><label class="field"><span>授权名单路径</span><input id="license-path" autocomplete="off" placeholder="本地文件或共享盘 UNC 路径"></label><label class="auth-save"><input type="checkbox" id="save-license">验证成功后保存路径</label><button id="authorize" class="primary">检查授权</button><p id="auth-error" role="status">正在连接本机程序…</p><div class="auth-contact"><p id="auth-administrator">联系人：Wuhao Studio</p><p id="auth-contact">请联系管理员开通 ElecTest2026 权限</p><p>修改配置或开通权限后，请重新打开程序。</p></div><button id="disconnect-locked">断开设备</button></div></div><script src="patterns.js"></script><script src="native.js"></script></body>''')
+s=s.replace('</head>' ,'<link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="workspace.css"></head>')
+s=s.replace('</body>','''<div id="auth-screen" role="dialog" aria-modal="true" aria-label="ElecTest2026 授权"><div class="auth-card"><div class="eyebrow">WUHAO STUDIO</div><h1>ElecTest2026</h1><p>Design by Wuhao Studio</p><p id="auth-current-account">Windows 账号：—</p><label class="field"><span>授权名单路径</span><input id="license-path" autocomplete="off" placeholder="本地文件或共享盘 UNC 路径"></label><label class="auth-save"><input type="checkbox" id="save-license">验证成功后保存路径</label><button id="authorize" class="primary">检查授权</button><p id="auth-error" role="status">正在连接本机程序…</p><div class="auth-contact"><p id="auth-administrator">联系人：Wuhao Studio</p><p id="auth-contact">请联系管理员开通 ElecTest2026 权限</p><p>修改配置或开通权限后，请重新打开程序。</p></div><button id="disconnect-locked">断开设备</button></div></div><script src="patterns.js"></script><script src="native.js"></script><script src="panel-resize.js"></script><script src="serial-ascii.js"></script><script src="workspace-extras.js"></script></body>''')
 s=s.replace('演示脚本编辑器','ARM 脚本编辑器').replace('演示配方步骤','配方步骤').replace('可编辑富文本配方','配方原文编辑器')
 s=re.sub(r'(<textarea class="editor".*?>).*?(</textarea>)',r'\1\2',s,flags=re.S)
 s=re.sub(r'(<div id="raw-recipe"[^>]*>).*?(</div>)',r'\1\2',s,flags=re.S)
@@ -48,7 +48,11 @@ s=re.sub(r'(<div class="voltage">)(.*?)(</div>)',lambda m:m[1]+m[2].replace('typ
 # Unconnected metrics must never look measured.
 s=re.sub(r'(<b data-measure="[^"]*">).*?(</b>)',r'\1—\2',s)
 s=re.sub(r'(<span data-measure="[^"]*">).*?(</span>)',r'\1—\2',s)
+# Native-only shared UI additions. Keep original field IDs for real C# adapters.
+s=s.replace('data-action="pause"', 'data-action="pause" title="停止当前流程；不支持暂停续跑"').replace('暂停</button>', '停止</button>')
+for file in (root/'tools/web-shared').iterdir():
+ if file.is_file():shutil.copy2(file,out/file.name)
 (out/'index.html').write_text(s)
 (out/'patterns.js').write_text('"use strict";\nconst patternDefinitions='+json.dumps(defs,ensure_ascii=False,separators=(',',':'))+';\n')
-(out/'SOURCE.json').write_text(json.dumps({'source':'design-preview/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'builder':'tools/build-web-ui.py','runtimeScripts':['patterns.js','native.js'],'previewSimulationIncluded':False},indent=2)+'\n')
+(out/'SOURCE.json').write_text(json.dumps({'source':'design-preview/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'builder':'tools/build-web-ui.py','runtimeScripts':['patterns.js','native.js','panel-resize.js','serial-ascii.js','workspace-extras.js'],'sharedUiSource':'tools/web-shared','syncBaseline':'public site v6; desktop integration 2026-11-13','previewSimulationIncluded':False},indent=2)+'\n')
 print('Built Web/index.html from approved markup; all simulation scripts excluded')

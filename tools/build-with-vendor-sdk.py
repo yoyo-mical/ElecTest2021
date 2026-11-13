@@ -12,6 +12,7 @@ required=['Admesy.dll','CASDK2Net.dll','CASDK2.dll','CASDK2Calc.dll','CASDK2Comm
 for name in required:
  if not (vendor/name).is_file():raise SystemExit('Missing '+name)
 subprocess.run(['python3',str(r/'tools/generate-web-integrity.py'),'--check'],check=True)
+subprocess.run(['python3',str(r/'tests/check-desktop-ui-sync.py')],check=True)
 mono=os.environ.get('MONO','mono');mcs=Path(os.environ.get('MCS_EXE','/workspace/.elec-env/root/usr/lib/mono/4.5/mcs.exe'))
 ns={'m':'http://schemas.microsoft.com/developer/msbuild/2003'};project=ET.parse(src/'ElecTest2026.csproj')
 files=[src/e.attrib['Include'].replace('\\','/') for e in project.findall('.//m:Compile',ns)]

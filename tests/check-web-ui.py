@@ -10,7 +10,7 @@ for key,values in {'serial.port':['COM1'],'serial.baud':['115200'],'serial.bits'
 for prefix,names in [('arm',['vgh','vgl','vcom','ckv','ckh','eq']),('recipe',['start','end','step','delay','time','goto']),('pattern',['red','green','blue','back','gray'])]:
  for name in names:fixture['fields'][prefix+'.'+name]='0'
 fixture['fields'].update({'serial.send':'','serial.hex':'true','meter.mode':'JEITA','recipe.pattern':'','recipe.download':'','recipe.path':'','recipe.downcom':'false','pattern.width':'','pattern.height':''})
-bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);const denied=m.operation==='authorize'&&!m.args.path?.trim();if(m.operation==='authorize'&&!denied)window.testState.authorized=true;if(m.operation==='set')Object.assign(window.testState.fields,m.args.fields);const reply={type:'reply',id:m.id,ok:!denied,error:denied?'请配置授权名单路径':'',state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
+bootstrap='''(()=>{const listeners=[];window.testRequests=[];window.testState=FIXTURE;window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(name,fn)=>listeners.push(fn),postMessage:raw=>{const m=JSON.parse(raw);window.testRequests.push(m);const denied=m.operation==='authorize'&&!m.args.path?.trim();if(m.operation==='authorize'&&!denied)window.testState.authorized=true;if(m.operation!=='stop')Object.assign(window.testState.fields,m.args.fields||{});const reply={type:'reply',id:m.id,ok:!denied,error:denied?'请配置授权名单路径':'',state:JSON.parse(JSON.stringify(window.testState))};queueMicrotask(()=>listeners.forEach(fn=>fn({data:reply})));}};window.testPush=next=>{Object.assign(window.testState,next);listeners.forEach(fn=>fn({data:{type:'state',ok:true,state:JSON.parse(JSON.stringify(window.testState))}}));};})();'''.replace('FIXTURE',json.dumps(fixture,ensure_ascii=False))
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
  def route_page(page):
@@ -57,19 +57,54 @@ with sync_playwright() as p:
  page.locator('#plot .plot-point').nth(1).click();assert '3 dB' in page.locator('#chart-reading').inner_text()
  page.locator('.chart-options').evaluate('(e)=>e.open=true');page.select_option('#curve-style','smooth');assert '插值' in page.locator('#interpolation-note').inner_text()
  page.locator('.chart-options').evaluate('(e)=>e.open=false')
+ # Approved desktop feature parity: test native page, not the public demo.
+ assert page.locator('.pattern-color-groups fieldset').count()==2
+ page.fill('#red','128');page.fill('#green','0');page.fill('#blue','0');page.fill('#gray','255')
+ page.evaluate('testPush({})');assert page.locator('#red').input_value()=='128'
+ page.click('#apply-rgb');page.wait_for_timeout(50)
+ request=page.evaluate('testRequests.at(-1)');assert request['operation']=='pattern.rgb';assert request['args']['fields']=={'pattern.red':'128','pattern.green':'0','pattern.blue':'0'}
+ page.click('#apply-gray');page.wait_for_timeout(50)
+ request=page.evaluate('testRequests.at(-1)');assert request['operation']=='pattern.gray';assert request['args']['fields']=={'pattern.gray':'255'}
+ assert page.locator('#red').input_value()=='128'
+ page.click('#apply-rgb');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).args.fields["pattern.red"]')=='128'
+ for handle,panel,axis,delta in [('#code-chart-split','#code','width',45),('#upper-recipe-split','.upper','height',30)]:
+  before=page.locator(panel).bounding_box()[axis];box=page.locator(handle).bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+  page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+(delta if axis=='width' else 0),y+(delta if axis=='height' else 0),steps=6);page.mouse.up()
+  assert page.locator(panel).bounding_box()[axis]>before+15
+  page.locator(handle).focus();page.keyboard.press('Home');assert page.locator(panel).bounding_box()[axis]<before
+  page.locator(handle).dblclick()
+ page.click('#serial-ascii summary');page.click('#ascii-example')
+ assert page.locator('#ascii-result').input_value()=='Read Slave IC-Page[10H] REG[08H] = 0x18\n'
+ assert page.evaluate('ElecSerialAscii.decode(document.getElementById("ascii-source").value).text')=='Read Slave IC-Page[10H] REG[08H] = 0x18\r\n'
+ requests=page.evaluate('testRequests.length');page.fill('#ascii-source','41 0D 0A 42');assert page.locator('#ascii-result').input_value()=='A\nB'
+ page.fill('#ascii-source','GG');assert page.locator('#ascii-source').get_attribute('aria-invalid')=='true';assert page.evaluate('testRequests.length')==requests
+ page.click('#serial-ascii summary')
+ page.click('#measurement-sheet-tab');assert page.locator('#measurement-table tbody tr').count()==3
+ assert page.locator('#measurement-table tbody tr').nth(1).inner_text().endswith('3')
+ page.locator('#measurement-table tbody tr').nth(1).click();assert page.locator('#measurement-table tbody tr.selected').count()==1
+ page.click('#measurement-export');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='chart.export'
+ page.evaluate('testPush({sheetColumns:["码值","测量值"],sheet:[["10","5"],["11","3"]]})');page.click('#measurement-open-original');assert page.locator('#native-sheet').is_visible();assert page.locator('#native-sheet tbody tr').count()==2
+ page.click('#sheet-export-all');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='sheet.export'
+ page.click('#sheet-clear-records');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='sheet.clear'
+ page.click('[data-code-tab=code-view]')
+ page.click('[data-chart-view=current]')
  page.evaluate('testPush({busy:true})');assert page.locator('#raw-recipe').get_attribute('contenteditable')=='false'
- page.click('[data-action=pause]');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='stop'
+ assert page.locator('#run-head').is_disabled();assert page.locator('#apply-rgb').is_disabled()
+ page.select_option('#desktop-theme','warm');assert page.locator('html').get_attribute('data-theme')=='warm'
+ page.click('#measurement-sheet-tab');assert page.locator('#measurement-sheet').is_visible()
+ page.click('[data-chart-view=current]');page.click('[data-action=pause]');page.wait_for_timeout(50);assert page.evaluate('testRequests.at(-1).operation')=='stop'
  page.evaluate('testPush({authorized:false,busy:false,error:"授权已到期"})');assert page.locator('#auth-screen').is_visible();assert page.locator('#plot .plot-point').count()==0
  page.evaluate('testPush({authorized:true,error:"",points:[],recipe:"",script:"",test:""})');page.wait_for_timeout(100)
  page.evaluate('document.querySelector(".top-right>.badge").textContent="桥接测试 · 无硬件"')
  page.wait_for_timeout(3600)
  for theme in ['blue','graphite','warm']:
-  page.select_option('#desktop-theme',theme);page.screenshot(path=str(root/'web-preview'/('workspace-'+theme+'.png')))
+  page.select_option('#desktop-theme',theme);page.wait_for_timeout(300);page.screenshot(path=str(root/'web-preview'/('workspace-'+theme+'.png')))
  for width,height in [(1366,768),(1920,1080),(1280,720)]:
   page.set_viewport_size({'width':width,'height':height});assert page.locator('.panel').count()==6
   assert page.locator('#app').evaluate('(e)=>getComputedStyle(e).transform')=='none'
   assert page.locator('#app').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
   page.screenshot(path=str(root/'web-preview'/('workspace-'+str(width)+'.png')))
  assert not errors,errors
+ print('PASS internal mouse/keyboard splitters, strict ASCII/CRLF, independent native RGB/Gray arguments and pending edits, real-point Sheet/exports, busy theme/table/stop and device locks')
  print('PASS browser has no native access without host; 6 panels; 32 original patterns; real-operation dispatch; no seeded measurements/curves/recipe; rich-text newline request; real-sample plot; interpolation label; busy/stop; expiration locks; 3 themes; 3 sizes; no JS errors')
  browser.close()

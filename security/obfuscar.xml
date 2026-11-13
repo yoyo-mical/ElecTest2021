@@ -4,7 +4,8 @@
   <Var name="OutPath" value="../artifacts/obfuscated" />
   <Var name="KeepPublicApi" value="true" />
   <Var name="HidePrivateApi" value="true" />
-  <Var name="HideStrings" value="true" />
+  <!-- Avoid generated string initializers failing before Main on Windows CLR 4.8. -->
+  <Var name="HideStrings" value="false" />
   <Var name="RenameFields" value="true" />
   <Var name="RenameProperties" value="true" />
   <Module file="$(InPath)/ElecTest2026.exe">
