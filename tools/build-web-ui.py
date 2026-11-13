@@ -3,6 +3,13 @@ from pathlib import Path
 import re,json,hashlib,shutil
 root=Path(__file__).resolve().parents[1];source=root/'design-preview/index.html';out=root/'Testplan/Web';out.mkdir(exist_ok=True)
 s=source.read_text();defs=json.loads(re.search(r'const defs=(\[.*?\]);let patternIndex',s,re.S)[1])
+# Reference order uses only existing native IDs; never invent a preset or change its Tag.
+order=json.loads((root/'tools/pattern-library-order.json').read_text())
+by_id={d[4]:d for d in defs}
+assert len(by_id)==32 and len({row['id'] for row in order})==32
+for row in order:
+ by_id[row['id']][0]=row['label']
+defs=[by_id[row['id']] for row in order]
 # All scripts are replaced, not overridden: no seeded curves, fake connections or fake recipe executor ships.
 s=re.sub(r'<script>.*?</script>','',s,flags=re.S)
 s=s.replace('<head>','<head>\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">')
@@ -23,7 +30,7 @@ s=s.replace('运行配方','从头运行').replace('演示配方','配方原文'
 s=s.replace('仅预览，不向设备发送指令','下方预览仅展示；选择图案将调用原 C# 图案发送流程')
 s=s.replace('点击图案预览','选择图案并输出')
 s=s.replace('<span>Back · 背景</span>','<span>Back · 参数</span>')
-s=s.replace('<input type="number" value="1920"','<input id="pattern-width" type="number" value="0"').replace('<input type="number" value="1080"','<input id="pattern-height" type="number" value="0"')
+s=re.sub(r'<div><div class="section-label">OUTPUT / 输出分辨率</div><div class="resolution">.*?</div></div>','',s,flags=re.S)
 s=s.replace('<div class="row" style="justify-content:space-between"><span class="section-label" style="margin:0">PATTERN LIBRARY', '<div class="pattern-apply"><button id="apply-rgb">应用 RGB</button><button id="apply-gray">应用 Gray</button><button id="apply-back">应用 Back</button></div><div class="row" style="justify-content:space-between"><span class="section-label" style="margin:0">PATTERN LIBRARY')
 s=s.replace('<input type="checkbox" checked>DownCOM','<input id="downcom" type="checkbox">DownCOM').replace('<label><input type="checkbox" checked>DownLoad</label>','')
 s=s.replace('START · 起始','START · HEX').replace('END · 结束','END · HEX').replace('STEP · 步长','STEP · HEX').replace('Delay · ms','Delay · 原单位').replace('Step Time · ms','Step Time · 原单位')
@@ -56,5 +63,5 @@ for file in (root/'tools/web-shared').iterdir():
  if file.is_file():shutil.copy2(file,out/file.name)
 (out/'index.html').write_text(s)
 (out/'patterns.js').write_text('"use strict";\nconst patternDefinitions='+json.dumps(defs,ensure_ascii=False,separators=(',',':'))+';\n')
-(out/'SOURCE.json').write_text(json.dumps({'source':'design-preview/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'builder':'tools/build-web-ui.py','runtimeScripts':['patterns.js','native.js','panel-resize.js','serial-ascii.js','workspace-extras.js','native-workspace.js','panel-focus.js','script-sheet.js'],'sharedUiSource':'tools/web-shared','syncBaseline':'HTML review v7 (544ea8c); native desktop r6 2026-11-13','previewSimulationIncluded':False},indent=2)+'\n')
+(out/'SOURCE.json').write_text(json.dumps({'source':'design-preview/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'builder':'tools/build-web-ui.py','runtimeScripts':['patterns.js','native.js','panel-resize.js','serial-ascii.js','workspace-extras.js','native-workspace.js','panel-focus.js','script-sheet.js'],'sharedUiSource':'tools/web-shared','syncBaseline':'HTML review v7 (544ea8c); native desktop r7 2026-11-13','previewSimulationIncluded':False},indent=2)+'\n')
 print('Built Web/index.html from approved markup; all simulation scripts excluded')

@@ -45,6 +45,6 @@ html:not([data-theme]) .topbar .runtime-status,html[data-theme=blue] .topbar .ru
 .column.left{display:grid;grid-template-rows:minmax(240px,var(--uart-fr,1.22fr)) 10px minmax(220px,var(--ca-fr,1fr));gap:0}
 .column.left>#uart{grid-row:1;flex:initial}.column.left>#ca{grid-row:3;flex:initial}
 #ca>.body{min-height:0;overflow-y:auto}
-.app #ca-connect.is-connected{background:#e7f5ee;border-color:#70ae91;color:#165b3f}
-.app #ca-connect.is-connected:hover{background:#d7eee2;border-color:#398e64}
-.app #ca-connect.is-connected .ico{color:#237b52}
+.app #ca-connect.is-connected{background:var(--theme-accent);border-color:var(--theme-accent);color:#fff}
+.app #ca-connect.is-connected:hover{filter:brightness(.94)}
+.app #ca-connect.is-connected .ico{color:#fff}

@@ -34,6 +34,9 @@ with sync_playwright() as p:
  page.fill('#license-path',r'C:\test\ElecTest2026.license.json');page.click('#authorize');page.wait_for_timeout(100)
  assert page.locator('#app').is_visible();assert not page.locator('#auth-screen').is_visible()
  assert page.locator('.panel').count()==6;assert page.locator('.pattern-card').count()==32
+ assert page.locator('#patterns .resolution').count()==0
+ expected_order=json.loads((root/'tools/pattern-library-order.json').read_text())
+ assert page.locator('.pattern-card').evaluate_all('(els)=>els.map(e=>e.dataset.source)')==[row['id'] for row in expected_order]
  assert page.locator('#pattern-disclosure').evaluate('(e)=>!e.open')
  assert page.locator('#plot .plot-point').count()==0
  assert page.locator('#editor').input_value()==''
@@ -102,6 +105,10 @@ with sync_playwright() as p:
  page.check('input[name=encoding][value="字符串"]');page.select_option('#send-ending','crlf');page.fill('#send-data','Read');page.click('[data-action=send]');page.wait_for_timeout(40)
  request=page.evaluate('testRequests.at(-1)');assert request['operation']=='serial.send';assert request['args']['fields']=={'serial.send':'Read','serial.sendMode':'ASCII','serial.ending':'crlf'}
  page.evaluate('(s)=>testPush(s)',{'meterConnected':True,'meterState':'仪器已连接','script':'// test\n 01 VGH\n'});assert 'is-connected' in page.locator('#ca-connect').get_attribute('class')
+ for theme in ['blue','graphite','warm']:
+  page.select_option('#desktop-theme',theme)
+  page.wait_for_timeout(250)
+  assert page.locator('#ca-connect').evaluate('(e)=>getComputedStyle(e).backgroundColor')==page.locator('#connect').evaluate('(e)=>getComputedStyle(e).backgroundColor'),page.evaluate('({theme:document.documentElement.dataset.theme,ca:getComputedStyle(document.querySelector("#ca-connect")).backgroundColor,uart:getComputedStyle(document.querySelector("#connect")).backgroundColor})')
  page.click('[data-code-tab=sheet-view]');assert page.locator('#script-instruction-table tbody tr').count()==3;page.locator('#script-instruction-table tbody tr').nth(1).dblclick();assert page.locator('#editor').is_visible()
  assert page.locator('#native-sheet').evaluate('(e)=>!!e.closest("#chart")&&!e.closest("#code")')
  page.click('#chart-combined-tab');assert page.locator('.chart-body').is_visible() and page.locator('#measurement-sheet').is_visible();page.keyboard.press('Escape')

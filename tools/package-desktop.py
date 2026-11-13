@@ -28,11 +28,11 @@ for file in (r/'tools/windows-diagnostics').iterdir():shutil.copy2(file,dst/file
 授权路径保存到根目录settings.json，启动检查后本次运行不重复校验。
 仍需.NET Framework4.8、WebView2 Runtime、原厂驱动以及VC++2015–2022和VC++2010的x86运行库。
 如有启动错误，可运行本目录START-DIAGNOSTIC.cmd；日志在%LOCALAPPDATA%\\ElecTest2026。
-本包已同步r6：三处分隔拖动、独立串口收发、RGB/Gray、测量结果多视图、脚本指令表及退出确认。
+本包已同步r7：按钮颜色统一、移除输出分辨率、参考图案顺序；三处分隔拖动、独立串口收发、RGB/Gray、测量结果多视图、脚本指令表及退出确认。
 运行时保留主题和查看操作；支持安全边界暂停/继续和停止。正在执行的设备调用不被强行中断，需等待返回。
 本包未签名，自动检查不代表Windows启动或仪器验收；具体更新及待验项见发布说明。
 ''',encoding='utf-8-sig')
-shutil.copy2(r/'docs/DESKTOP-R6-20261113.md',dst/'本轮更新与验证.md')
+shutil.copy2(r/'docs/DESKTOP-R7-20261113.md',dst/'本轮更新与验证.md')
 manifest={'layout':'root-entry-settings-components','rootEntries':['ElecTest2026.exe','settings.json',folder],'licenseBase':'package root','files':{str(f.relative_to(out)).replace('\\','/'):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(out.rglob('*')) if f.is_file()}}
 (dst/'PACKAGE-INFO.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 assert sorted(f.name for f in out.iterdir())==sorted(manifest['rootEntries'])

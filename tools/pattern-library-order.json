@@ -1,0 +1,130 @@
+[
+  {
+    "id": "pictureBox10",
+    "label": "白255"
+  },
+  {
+    "id": "pictureBox9",
+    "label": "黑0"
+  },
+  {
+    "id": "pictureBox28",
+    "label": "对位十字架"
+  },
+  {
+    "id": "pictureBox8",
+    "label": "127灰"
+  },
+  {
+    "id": "pictureBox5",
+    "label": "R 255"
+  },
+  {
+    "id": "pictureBox6",
+    "label": "G 255"
+  },
+  {
+    "id": "pictureBox7",
+    "label": "B 255"
+  },
+  {
+    "id": "pictureBox17",
+    "label": "Flicker 127"
+  },
+  {
+    "id": "pictureBox12",
+    "label": "dot check 127"
+  },
+  {
+    "id": "pictureBox11",
+    "label": "Pixel check 127"
+  },
+  {
+    "id": "pictureBox13",
+    "label": "255 1×1 bar"
+  },
+  {
+    "id": "pictureBox3",
+    "label": "1/3黑框"
+  },
+  {
+    "id": "pictureBox4",
+    "label": "1/3白框"
+  },
+  {
+    "id": "pictureBox18",
+    "label": "1/3 R"
+  },
+  {
+    "id": "pictureBox19",
+    "label": "1/3 G"
+  },
+  {
+    "id": "pictureBox20",
+    "label": "1/3 B"
+  },
+  {
+    "id": "pictureBox25",
+    "label": "1/3 RG"
+  },
+  {
+    "id": "pictureBox26",
+    "label": "1/3 RB"
+  },
+  {
+    "id": "pictureBox27",
+    "label": "1/3 GB"
+  },
+  {
+    "id": "pictureBox21",
+    "label": "1/3 黑（工型）"
+  },
+  {
+    "id": "pictureBox23",
+    "label": "1/3 黑（H型）"
+  },
+  {
+    "id": "pictureBox22",
+    "label": "1/3 白（工型）"
+  },
+  {
+    "id": "pictureBox24",
+    "label": "1/3 白（H型）"
+  },
+  {
+    "id": "pictureBox14",
+    "label": "棋盘格"
+  },
+  {
+    "id": "pictureBox29",
+    "label": "WAKU"
+  },
+  {
+    "id": "pictureBox32",
+    "label": "水平灰阶"
+  },
+  {
+    "id": "pictureBox31",
+    "label": "垂直灰阶"
+  },
+  {
+    "id": "pictureBox1",
+    "label": "RGB渐变"
+  },
+  {
+    "id": "pictureBox2",
+    "label": "竖向彩条"
+  },
+  {
+    "id": "pictureBox15",
+    "label": "横向彩条"
+  },
+  {
+    "id": "pictureBox16",
+    "label": "多色灰阶"
+  },
+  {
+    "id": "pictureBox30",
+    "label": "串扰 X"
+  }
+]

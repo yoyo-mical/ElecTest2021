@@ -13,6 +13,6 @@
     "script-sheet.js"
   ],
   "sharedUiSource": "tools/web-shared",
-  "syncBaseline": "HTML review v7 (544ea8c); native desktop r6 2026-11-13",
+  "syncBaseline": "HTML review v7 (544ea8c); native desktop r7 2026-11-13",
   "previewSimulationIncluded": false
 }
