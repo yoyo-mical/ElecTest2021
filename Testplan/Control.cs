@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -42,12 +42,15 @@ namespace Testplan
         [DllImport("kernel32.dll")]
 
         public static extern uint GetTickCount();
+        internal static bool WebExecuting;
+        internal static Func<bool> WebDelayCheckpoint;
         public static void TimeDelay(uint ms)
         {
             uint start = GetTickCount();
             while (GetTickCount() - start < ms)
             {
                 System.Windows.Forms.Application.DoEvents();
+                if(WebExecuting){uint pauseStart=GetTickCount();if(WebDelayCheckpoint!=null&&!WebDelayCheckpoint())break;start+=GetTickCount()-pauseStart;}
             }
         }
 
@@ -465,6 +468,8 @@ namespace Testplan
             DataChart.CurrentTest = str.Trim();
             switch (str)
             {
+                case " DelayMs":
+                    {uint ms;if(arrstr.Length<2||!uint.TryParse(arrstr[1],out ms)||ms>1000000)throw new InvalidOperationException("DelayMs等待时间无效。");TimeDelay(ms);break;}
                 case " Delay":
                     {
                         int delaytime = Convert.ToInt16(arrstr[1])*1000;
@@ -526,7 +531,7 @@ namespace Testplan
                          text = ARMCode.textstrControl;                  
                          itemNum = 1;
                         minFlicker = 0.00;
-                        DataChart.fs.intEdit(0);
+                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                         for (int codeint = codestart; codeint <= codeend; codeint += codestep)
                         {
                             WebCheckpoint();
@@ -595,7 +600,7 @@ namespace Testplan
                         string itemStr = itemNum.ToString();
                         text = "AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48";
                         //armCodeSend(text);
-                        DataChart.fs.intEdit(0);
+                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                         for (int codeint = 1; codeint <= 255; codeint += codestep)
                         {
                             WebCheckpoint();
@@ -689,7 +694,7 @@ namespace Testplan
                         if (Lvset == 0)
                         {
                             ARMCode.fs.intstrEdit(runStat,str);
-                            DataChart.fs.intEdit(0);
+                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                             Lvset = runStat;
                             itemNum = 1;
                             runStat = runStat + 1;
@@ -718,7 +723,7 @@ namespace Testplan
                         if (Flickerset == 0)
                         {
                             ARMCode.fs.intstrEdit(runStat, str);
-                            DataChart.fs.intEdit(0);
+                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                             Flickerset = runStat;
                             itemNum = 1;
                             runStat = runStat + 1;
@@ -734,7 +739,7 @@ namespace Testplan
                     {
                         string name = DateTime.Now.ToLocalTime().ToString();
                         name = Regex.Replace(name,@"[^0-9]","");
-                        string savepath = textBox2.Text;
+                        string savepath = string.Join(" ",arrstr.Skip(Array.FindIndex(arrstr,v=>v=="Save")+1)).Trim();
                         savepath = savepath.Replace("\"", "");
                         ARMCode.fs.strstrEdit(savepath, name);
                         break;
@@ -742,7 +747,7 @@ namespace Testplan
 
                 case " Read":
                     {
-                        string strReadFilePath = textBox2.Text;
+                        string strReadFilePath = string.Join(" ",arrstr.Skip(Array.FindIndex(arrstr,v=>v=="Read")+1)).Trim();
                         strReadFilePath = strReadFilePath.Replace("\"","");
                         StreamReader srReadFile = new StreamReader(strReadFilePath);
                         string strline;
@@ -784,7 +789,7 @@ namespace Testplan
             ARMCode.fs.strEdit(interstr);
             text = ARMCode.textstrControl;
             itemNum = 1;
-            DataChart.fs.intEdit(0);
+            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
 
             if (codestart < codeend)
             {
@@ -1363,7 +1368,7 @@ namespace Testplan
                     }
                     else
                     {
-                        UART.sp.Write(code);
+                        UART.sp.Write(code);UART.WebJournal("TX",System.Text.Encoding.ASCII.GetBytes(code));
                         n = code.Length;
                         //MessageBox.Show(Convert.ToString(values));
                     }

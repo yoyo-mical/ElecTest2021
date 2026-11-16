@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -339,7 +339,7 @@ namespace Testplan
              
             try
             {
-                sp.Write(values, 0, len);
+                WebWriteBytes(values);
             }
             catch
             {

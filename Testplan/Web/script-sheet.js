@@ -3,7 +3,7 @@
 (() => {
  const editor=document.getElementById('editor'),view=document.getElementById('sheet-view'),tab=document.querySelector('[data-code-tab="sheet-view"]');
  tab.title='查看当前脚本的逐行指令表';tab.setAttribute('aria-label','Sheet · 脚本指令表');
- view.replaceChildren();view.innerHTML='<div class="script-sheet-toolbar"><strong>脚本指令表</strong><button type="button" id="script-sheet-locate" disabled>定位到 Code</button></div><p class="script-sheet-note">只读查看，与 Code 同步。双击一行可定位原文。</p><div class="script-sheet-scroll"><table id="script-instruction-table"><thead><tr><th>行号</th><th>类型</th><th>脚本原文</th></tr></thead><tbody></tbody></table><p id="script-sheet-empty" hidden>当前脚本为空。</p></div><p id="script-sheet-summary" class="script-sheet-note" role="status"></p>';
+ view.replaceChildren();view.innerHTML='<div class="script-sheet-toolbar"><strong>脚本指令表</strong><button type="button" id="script-sheet-locate" disabled>定位到 Code</button></div><div class="script-sheet-scroll"><table id="script-instruction-table"><thead><tr><th>行号</th><th>类型</th><th>脚本原文</th></tr></thead><tbody></tbody></table><p id="script-sheet-empty" hidden>当前脚本为空。</p></div><p id="script-sheet-summary" class="script-sheet-note" role="status"></p>';
  const table=document.getElementById('script-instruction-table'),locate=document.getElementById('script-sheet-locate');let selected=-1,lastText=null;
  function lines(){return editor.value===''?[]:editor.value.split('\n');}
  function highlight(){for(const row of table.tBodies[0].rows)row.classList.toggle('selected',Number(row.dataset.line)===selected);locate.disabled=selected<0||selected>=lines().length;}

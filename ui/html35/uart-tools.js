@@ -1,0 +1,28 @@
+'use strict';
+(() => {
+ const $=id=>document.getElementById(id),panel=$('uart'),send=panel.querySelector('.serial-manual-send'),connection=panel.querySelector('.serial-connection'),assist=panel.querySelector('.uart-assist-area'),convert=$('serial-ascii'),input=$('send-data');
+ const hex=bytes=>bytes.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+ const decode=bytes=>ElecSerialAscii.decode(hex(bytes)).text;
+ function node(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
+ // Favorites never send, connect or change received bytes.
+ const favorite=document.createElement('details');favorite.className='uart-favorites uart-expanded-tool';favorite.id='uart-favorites';favorite.innerHTML='<summary>常用指令收藏</summary><div class="uart-tool-row"><input id="uart-favorite-name" maxlength="60" placeholder="指令名称"><button id="uart-favorite-save">收藏当前输入</button></div><p id="uart-favorite-status" role="status"></p><div id="uart-favorite-list"></div><small>选中仅填入发送框，不自动发送；保存模式、结尾与完整内容。本浏览器本地保存，最多20条。</small>';send.append(favorite);
+ const storage='ElecTest2026.uartFavorites.v1';let favorites=[];
+ try{const value=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(value))favorites=value.slice(0,20).filter(x=>typeof x.name==='string'&&x.name.length<=60&&typeof x.text==='string'&&x.text.length<=100000&&['HEX','ASCII'].includes(x.mode)&&['none','cr','lf','crlf'].includes(x.ending));}catch{$('uart-favorite-status').textContent='浏览器收藏存储暂不可用。';}
+ const mode=()=>panel.querySelector('input[name=encoding]:checked').value==='HEX'?'HEX':'ASCII';
+ function save(next){try{localStorage.setItem(storage,JSON.stringify(next));favorites=next;renderFavorites();return true;}catch{$('uart-favorite-status').textContent='未保存：本地存储不可用或空间不足，已有收藏未改。';return false;}}
+ function renderFavorites(){const list=$('uart-favorite-list');list.replaceChildren();for(let i=0;i<favorites.length;i++){const item=favorites[i],row=node('div');row.className='uart-favorite-item';const load=node('button',item.name+' · '+item.mode),remove=node('button','删除');load.disabled=!!running;remove.disabled=!!running;load.onclick=()=>{if(running)return;input.value=item.text;const radio=panel.querySelector('input[name=encoding][value="'+(item.mode==='HEX'?'HEX':'字符串')+'"]');radio.checked=true;radio.dispatchEvent(new Event('change',{bubbles:true}));$('send-ending').value=item.ending;$('send-ending').dispatchEvent(new Event('change',{bubbles:true}));input.dispatchEvent(new Event('input',{bubbles:true}));$('uart-favorite-status').textContent='已填入“'+item.name+'”，未发送。';input.focus();};remove.onclick=()=>{if(!running&&confirm('删除收藏“'+item.name+'”？'))save(favorites.filter((_,n)=>n!==i));};row.append(load,remove);list.append(row);}if(!favorites.length)list.append(node('small','暂无收藏。'));}
+ $('uart-favorite-save').onclick=()=>{if(running)return;try{ElecSerialInput.parse(input.value,mode(),$('send-ending').value);const name=$('uart-favorite-name').value.trim();if(!name)throw Error('请先填写指令名称。');const index=favorites.findIndex(x=>x.name===name);if(index>=0&&!confirm('覆盖同名收藏“'+name+'”？'))return;if(index<0&&favorites.length>=20)throw Error('最多20条，请先删除不用的收藏。');const item={name,text:input.value,mode:mode(),ending:$('send-ending').value},next=favorites.slice();if(index>=0)next[index]=item;else next.push(item);if(save(next))$('uart-favorite-status').textContent='已保存“'+name+'”，未发送。';}catch(e){$('uart-favorite-status').textContent=e.message;}};
+ renderFavorites();
+ // Public fault scenarios are explicitly demonstrations, not hardware detection.
+ const faults=node('section');faults.className='uart-expanded-tool uart-fault-tools';faults.innerHTML='<label>连接状态示例<select id="uart-fault-kind"><option value="occupied">端口被占用</option><option value="unplugged">设备拔出</option><option value="write">下一次写入失败</option></select></label><button id="uart-show-fault">演示异常</button><p id="uart-link-status" role="status">网页仅演示；真实异常需桌面/硬件验证。</p>';connection.append(faults);
+ let failNext=false,connectedPort=serial?$('port').value:'';
+ $('uart-show-fault').onclick=()=>{if(running)return;const kind=$('uart-fault-kind').value;if(kind==='occupied'){$('uart-link-status').textContent=serial?'请先关闭演示串口，再查看占用示例。':'示例：端口被其他程序占用，无法打开；请关闭占用程序后重试。';}else if(kind==='unplugged'){if(serial)actions.connect();$('uart-link-status').textContent='示例：设备拔出，串口已断开；未自动重连或重发。';}else{if(!serial){$('uart-link-status').textContent='请先打开演示串口。';return;}failNext=true;$('uart-link-status').textContent='已设置下一次手动写入失败示例；尚未发送。';}};
+ function lock(){const busy=!!running;for(const id of ['uart-favorite-save','uart-favorite-name','uart-show-fault','uart-fault-kind'])$(id).disabled=busy;for(const button of $('uart-favorite-list').querySelectorAll('button'))button.disabled=busy;}
+ new MutationObserver(lock).observe($('run-state'),{childList:true,subtree:true,characterData:true});
+ window.ElecSerialLink={beforeSend:()=>{if(failNext){failNext=false;const e=Error('示例：串口写入失败，本次未发送。');e.name='SerialWriteError';throw e;}}};
+ addEventListener('electest:serial-connection',e=>{if(!e.detail.connected){connectedPort='';failNext=false;$('uart-link-status').textContent='演示串口已断开；不会自动重连或重发。';}else{connectedPort=e.detail.port;$('uart-link-status').textContent='演示串口已连接；不是硬件连接。';}});
+ addEventListener('electest:serial-write-error',e=>{$('uart-link-status').textContent=e.detail.message;});
+ const reset=actions.reset;actions.reset=function(){const result=reset.apply(this,arguments);failNext=false;connectedPort='';return result;};
+ window.ElecUartTools={snapshot:()=>({favorites:favorites.map(x=>({...x}))})};
+ lock();
+})();

@@ -1,0 +1,315 @@
+[
+  {
+    "label": "白255",
+    "source": "pictureBox10",
+    "tag": "0,00,FF,FF,FF",
+    "status": "original",
+    "command": "AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48"
+  },
+  {
+    "label": "黑0",
+    "source": "pictureBox9",
+    "tag": "0,00,00,00,00",
+    "status": "original",
+    "command": "AA 02 00 00 00 00 00 00 00 00 0F 00 12 48"
+  },
+  {
+    "label": "对位十字架",
+    "source": "pictureBox28",
+    "tag": "1,59,00,,",
+    "status": "original",
+    "command": "AA 02 00 59 00 00 0F 00 12 48"
+  },
+  {
+    "label": "127灰",
+    "source": "pictureBox8",
+    "tag": "0,00,7F,7F,7F",
+    "status": "original",
+    "command": "AA 02 00 00 00 7F 00 7F 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "64灰",
+    "source": "preset.gray64",
+    "tag": "0,00,40,40,40",
+    "status": "documented",
+    "command": "AA 02 00 00 00 40 00 40 00 40 0F 00 12 48"
+  },
+  {
+    "label": "32灰",
+    "source": "preset.gray32",
+    "tag": "0,00,20,20,20",
+    "status": "documented",
+    "command": "AA 02 00 00 00 20 00 20 00 20 0F 00 12 48"
+  },
+  {
+    "label": "R 255",
+    "source": "pictureBox5",
+    "tag": "0,00,FF,00,00",
+    "status": "original",
+    "command": "AA 02 00 00 00 FF 00 00 00 00 0F 00 12 48"
+  },
+  {
+    "label": "G 255",
+    "source": "pictureBox6",
+    "tag": "0,00,00,FF,00",
+    "status": "original",
+    "command": "AA 02 00 00 00 00 00 FF 00 00 0F 00 12 48"
+  },
+  {
+    "label": "B 255",
+    "source": "pictureBox7",
+    "tag": "0,00,00,00,FF",
+    "status": "original",
+    "command": "AA 02 00 00 00 00 00 00 00 FF 0F 00 12 48"
+  },
+  {
+    "label": "R 100",
+    "source": "preset.r100",
+    "tag": "0,00,64,00,00",
+    "status": "documented",
+    "command": "AA 02 00 00 00 64 00 00 00 00 0F 00 12 48"
+  },
+  {
+    "label": "G 100",
+    "source": "preset.g100",
+    "tag": "0,00,00,64,00",
+    "status": "documented",
+    "command": "AA 02 00 00 00 00 00 64 00 00 0F 00 12 48"
+  },
+  {
+    "label": "B 100",
+    "source": "preset.b100",
+    "tag": "0,00,00,00,64",
+    "status": "documented",
+    "command": "AA 02 00 00 00 00 00 00 00 64 0F 00 12 48"
+  },
+  {
+    "label": "Flicker 127",
+    "source": "pictureBox17",
+    "tag": "1,16,7F,,",
+    "status": "original",
+    "command": "AA 02 00 16 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "dot check 127",
+    "source": "pictureBox12",
+    "tag": "1,18,7F,,",
+    "status": "original",
+    "command": "AA 02 00 18 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "Pixel check 127",
+    "source": "pictureBox11",
+    "tag": "1,17,7F,,",
+    "status": "original",
+    "command": "AA 02 00 17 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "255 1×1 bar",
+    "source": "pictureBox13",
+    "tag": "2,45,FF,00,",
+    "status": "original",
+    "command": "AA 02 00 45 00 FF 00 00 0F 00 12 48"
+  },
+  {
+    "label": "127 1×1 bar",
+    "source": "preset.bar127",
+    "tag": "2,45,7F,00,",
+    "status": "documented",
+    "command": "AA 02 00 45 00 7F 00 00 0F 00 12 48"
+  },
+  {
+    "label": "64 1×1 bar",
+    "source": "preset.bar64",
+    "tag": "2,45,40,00,",
+    "status": "documented",
+    "command": "AA 02 00 45 00 40 00 00 0F 00 12 48"
+  },
+  {
+    "label": "1/3黑框",
+    "source": "pictureBox3",
+    "tag": "1,01,7F,,",
+    "status": "original",
+    "command": "AA 02 00 01 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "1/3白框",
+    "source": "pictureBox4",
+    "tag": "1,07,7F,,",
+    "status": "original",
+    "command": "AA 02 00 07 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "3/4白框",
+    "source": "pending.frame75white",
+    "tag": null,
+    "status": "pending",
+    "command": null,
+    "evidence": "Preview assumption: centered white window width and height each 3/4 (area 9/16), gray127 surround. Not a confirmed firmware pattern. Reviewed PDF p1-8 and both XLSX sheets; no matching arbitrary white-window dimension command found. 5E is fixed half-width/height, 84 red-frame is not equivalent. Serial command remains empty.",
+    "preview": "frame75white-preview.png"
+  },
+  {
+    "label": "1/2黑框",
+    "source": "preset.halfblack",
+    "tag": "2,5E,7F,00,",
+    "status": "documented",
+    "command": "AA 02 00 5E 00 7F 00 00 0F 00 12 48",
+    "evidence": "PDF p1, pattern 94/5E: center x,y from 1/4 to 3/4; background val1, center val2; width/height each 1/2, area 1/4."
+  },
+  {
+    "label": "1/2白框",
+    "source": "preset.halfwhite",
+    "tag": "2,5E,7F,FF,",
+    "status": "documented",
+    "command": "AA 02 00 5E 00 7F 00 FF 0F 00 12 48",
+    "evidence": "PDF p1, pattern 94/5E: center x,y from 1/4 to 3/4; background val1, center val2; width/height each 1/2, area 1/4."
+  },
+  {
+    "label": "1/3 R",
+    "source": "pictureBox18",
+    "tag": "0,80,FF,00,00",
+    "status": "original",
+    "command": "AA 02 00 80 00 FF 00 00 00 00 0F 00 12 48"
+  },
+  {
+    "label": "1/3 G",
+    "source": "pictureBox19",
+    "tag": "0,80,00,FF,00",
+    "status": "original",
+    "command": "AA 02 00 80 00 00 00 FF 00 00 0F 00 12 48"
+  },
+  {
+    "label": "1/3 B",
+    "source": "pictureBox20",
+    "tag": "0,80,00,00,FF",
+    "status": "original",
+    "command": "AA 02 00 80 00 00 00 00 00 FF 0F 00 12 48"
+  },
+  {
+    "label": "1/3 RG",
+    "source": "pictureBox25",
+    "tag": "0,80,FF,FF,00",
+    "status": "original",
+    "command": "AA 02 00 80 00 FF 00 FF 00 00 0F 00 12 48"
+  },
+  {
+    "label": "1/3 RB",
+    "source": "pictureBox26",
+    "tag": "0,80,FF,00,FF",
+    "status": "original",
+    "command": "AA 02 00 80 00 FF 00 00 00 FF 0F 00 12 48"
+  },
+  {
+    "label": "1/3 GB",
+    "source": "pictureBox27",
+    "tag": "0,80,00,FF,FF",
+    "status": "original",
+    "command": "AA 02 00 80 00 00 00 FF 00 FF 0F 00 12 48"
+  },
+  {
+    "label": "1/3 黑（工型）",
+    "source": "pictureBox21",
+    "tag": "1,02,7F,,",
+    "status": "original",
+    "command": "AA 02 00 02 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "1/3 黑（H型）",
+    "source": "pictureBox23",
+    "tag": "1,04,7F,,",
+    "status": "original",
+    "command": "AA 02 00 04 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "1/3 白（工型）",
+    "source": "pictureBox22",
+    "tag": "1,08,7F,,",
+    "status": "original",
+    "command": "AA 02 00 08 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "1/3 白（H型）",
+    "source": "pictureBox24",
+    "tag": "1,0A,7F,,",
+    "status": "original",
+    "command": "AA 02 00 0A 00 7F 0F 00 12 48"
+  },
+  {
+    "label": "棋盘格 8×6",
+    "source": "preset.chess8x6",
+    "tag": "3,4D,,,",
+    "status": "documented",
+    "command": "AA 02 00 4D 0F 00 12 48"
+  },
+  {
+    "label": "棋盘格 *",
+    "source": "pictureBox14",
+    "tag": "3,14,,,",
+    "status": "original",
+    "command": "AA 02 00 14 0F 00 12 48"
+  },
+  {
+    "label": "WAKU",
+    "source": "pictureBox29",
+    "tag": "0,4F,7F,77,41",
+    "status": "original",
+    "command": "AA 02 00 4F 00 7F 00 77 00 41 0F 00 12 48"
+  },
+  {
+    "label": "水平灰阶",
+    "source": "pictureBox32",
+    "tag": "3,12,,,",
+    "status": "original",
+    "command": "AA 02 00 12 0F 00 12 48"
+  },
+  {
+    "label": "垂直灰阶",
+    "source": "pictureBox31",
+    "tag": "3,11,,,",
+    "status": "original",
+    "command": "AA 02 00 11 0F 00 12 48"
+  },
+  {
+    "label": "黑白黑",
+    "source": "preset.blackwhiteblack",
+    "tag": "0,7E,00,FF,00",
+    "status": "derived",
+    "command": "AA 02 00 7E 00 00 00 FF 00 00 0F 00 12 48",
+    "evidence": "PDF p4 pattern 126/7E and FpgaDisplay(126,g1,g2,g3); example command says 80, inconsistent. Derived using 7E and g1/g2/g3=0/255/0; top/middle/bottom bars. Requires hardware verification."
+  },
+  {
+    "label": "RGB渐变",
+    "source": "pictureBox1",
+    "tag": "3,5A,,,",
+    "status": "original",
+    "command": "AA 02 00 5A 0F 00 12 48"
+  },
+  {
+    "label": "竖向彩条",
+    "source": "pictureBox2",
+    "tag": "3,31,,,",
+    "status": "original",
+    "command": "AA 02 00 31 0F 00 12 48"
+  },
+  {
+    "label": "横向彩条",
+    "source": "pictureBox15",
+    "tag": "3,32,,,",
+    "status": "original",
+    "command": "AA 02 00 32 0F 00 12 48"
+  },
+  {
+    "label": "多色灰阶",
+    "source": "pictureBox16",
+    "tag": "3,93,,,",
+    "status": "original",
+    "command": "AA 02 00 93 0F 00 12 48"
+  },
+  {
+    "label": "串扰 X",
+    "source": "pictureBox30",
+    "tag": "1,1E,7F,,",
+    "status": "original",
+    "command": "AA 02 00 1E 00 7F 0F 00 12 48"
+  }
+]

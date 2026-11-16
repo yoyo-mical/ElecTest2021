@@ -29,8 +29,8 @@ namespace Testplan {
         private readonly List<byte> webRx=new List<byte>();
         private long webRxTotal;
         private const int WebRxLimit=65536;
-        internal void WebReceive(byte[] bytes){lock(webRxLock){webRxTotal+=bytes.Length;if(bytes.Length>=WebRxLimit){webRx.Clear();webRx.AddRange(bytes.Skip(bytes.Length-WebRxLimit));}else{int excess=webRx.Count+bytes.Length-WebRxLimit;if(excess>0)webRx.RemoveRange(0,excess);webRx.AddRange(bytes);}}}
-        internal void WebReadRx(WebState state){lock(webRxLock){state.serialRxHex=BitConverter.ToString(webRx.ToArray()).Replace('-',' ');state.serialRxTotal=webRxTotal;state.serialRxDropped=webRxTotal-webRx.Count;}}
+        internal void WebReceive(byte[] bytes){WebJournal("RX",bytes);lock(webRxLock){webRxTotal+=bytes.Length;if(bytes.Length>=WebRxLimit){webRx.Clear();webRx.AddRange(bytes.Skip(bytes.Length-WebRxLimit));}else{int excess=webRx.Count+bytes.Length-WebRxLimit;if(excess>0)webRx.RemoveRange(0,excess);webRx.AddRange(bytes);}}}
+        internal void WebReadRx(WebState state){lock(webRxLock){state.serialJournal=WebJournalForUi();state.serialRxHex=BitConverter.ToString(webRx.ToArray()).Replace('-',' ');state.serialRxTotal=webRxTotal;state.serialRxDropped=webRxTotal-webRx.Count;}}
         internal void WebClearRx(){lock(webRxLock){webRx.Clear();webRxTotal=0;}tbxRecvData.Clear();RecvDataTextL="";}
         internal void WebSend(WebArguments args){
             var fields=args.fields??new Dictionary<string,string>();string text,mode,ending;
@@ -38,7 +38,7 @@ namespace Testplan {
             var payload=SerialPayload.Parse(text??tbxSendData.Text,mode??"HEX",ending??"none");
             if(!sp.IsOpen)throw new InvalidOperationException("串口未连接，未发送。");
             // Manual send format never changes UART.isHex used by the original recipe/ARM paths.
-            sp.Write(payload,0,payload.Length);cntSend+=payload.Length;
+            WebWriteBytes(payload);cntSend+=payload.Length;
         }
     }
 }

@@ -1,0 +1,3 @@
+#recipe .recipe-run-controls>button[data-active-operation="true"]{opacity:1;color:#fff}
+
+#recipe-pause-toggle{min-width:82px}

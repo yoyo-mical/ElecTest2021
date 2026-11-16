@@ -43,4 +43,3 @@ nav.commandbar{display:none}
 #recipe .panel-actions #recipe-count{display:none}
 #recipe.expanded .recipe-run-controls{margin-left:auto;border:1px solid var(--theme-border);padding:8px 10px}
 #recipe.expanded .panel-actions .summary{font-size:11px;margin-right:10px}
-#app-exit{min-height:29px;height:29px;padding:4px 10px;font-size:11px;border:1px solid var(--theme-border);background:var(--theme-surface);color:var(--theme-text)}

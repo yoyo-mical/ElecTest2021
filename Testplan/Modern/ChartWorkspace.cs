@@ -7,6 +7,7 @@ using System.Windows.Forms.DataVisualization.Charting;
 namespace Testplan {
     public partial class DataChart {
         internal static string CurrentTest="";
+        internal static int ExpectedCount;
         private Label pointReading;
         private ContextMenuStrip chartOptions;
         private string curveMode="折线 + 实测点";

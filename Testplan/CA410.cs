@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -308,8 +308,8 @@ namespace Testplan
 
             //LvValue = Lv;
             Lv = Math.Round(Lv, 2);
-            sx = Math.Round(sx, 2);
-            sy = Math.Round(sy, 2);
+            // Retain the SDK coordinate precision for the CIE view.
+            // Retain the SDK coordinate precision for the CIE view.
             X= Math.Round(X, 2);
             Y= Math.Round(Y, 2);
             Z=Math.Round(Z, 2);
@@ -341,7 +341,7 @@ namespace Testplan
 
 
             if (sdkOperationFailed) throw new InvalidOperationException("CA410 测量返回错误，未发布本次读数。");
-            webMeasurementAvailable = true;
+            webMeasurementAvailable = true;webMeasurementRevision++;
 
         }
 

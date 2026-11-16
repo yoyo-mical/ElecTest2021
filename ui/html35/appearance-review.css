@@ -1,0 +1,49 @@
+.app{--ui-font-scale:1;font-size:calc(13px * var(--ui-font-scale))}
+:root[data-theme="dark"]{color-scheme:dark;--theme-page:#101721;--theme-surface:#1c2735;--theme-chrome:#17212e;--theme-workspace:#121c29;--theme-border:#435269;--theme-text:#e6edf6;--theme-muted:#b5c3d4;--theme-accent:#88b7ff;--theme-tint:#263f5e;--chart-muted:#becde1;--chart-grid:#435168;--chart-minor:#29394e;--chart-line:#8bb9ff;--chart-minimum:#74dbbc;--chart-surface:#172332;--red:#ff9cae}
+:root[data-theme="dark"] .review select{background:var(--theme-surface);border-color:var(--theme-border);color:var(--theme-text)}
+:root[data-theme="dark"] .review-note,:root[data-theme="dark"] .help{background:var(--theme-page);color:var(--theme-muted)}
+:root[data-theme="dark"] .app .topbar{background:#142238;border-color:var(--theme-border)}
+:root[data-theme="dark"] .app .brand,:root[data-theme="dark"] .app .brand span,:root[data-theme="dark"] .app .top-right{color:var(--theme-text)!important}
+:root[data-theme="dark"] .app .project{color:var(--theme-muted);border-color:var(--theme-border)}
+:root[data-theme="dark"] .app .logo,:root[data-theme="dark"] .app button.primary,:root[data-theme="dark"] .app #ca-connect.is-connected{background:#335f9c;border-color:#6f9dde;color:#fff}
+:root[data-theme="dark"] .app button.primary:not(:disabled):hover,:root[data-theme="dark"] .app #ca-connect.is-connected:hover{background:#3b6eaf;filter:none}
+:root[data-theme="dark"] .app button.primary:not(:disabled):active,:root[data-theme="dark"] .app #ca-connect.is-connected:active{background:#264e85;filter:none}
+:root[data-theme="dark"] .app .badge.blue,:root[data-theme="dark"] .app .pattern-categories button.active{background:var(--theme-tint);color:#bed7ff!important}
+:root[data-theme="dark"] .app .state-pill.connected{color:#8ce2bf!important}
+:root[data-theme="dark"] .app .danger,:root[data-theme="dark"] .app #script-run-status.error,:root[data-theme="dark"] .app .serial-console-info.error{color:#ffadbb}
+:root[data-theme="dark"] .app [aria-invalid="true"]{background:#442a36!important;border-color:#ff99ad!important;color:#ffdae2!important}
+:root[data-theme="dark"] #recipe-validation{color:#ffdae2;background:#442a36;border-color:#b07587}
+:root[data-theme="dark"] .app button:disabled,:root[data-theme="dark"] .app input:disabled,:root[data-theme="dark"] .app select:disabled{color:#a3b0c2;opacity:.6}
+:root[data-theme="dark"] .app .chart-reading b,:root[data-theme="dark"] .app .tabs button.active,:root[data-theme="dark"] .app .cie-tabs .active{color:#afd1ff}
+:root[data-theme="dark"] .app .segmented{background:var(--theme-chrome)}
+:root[data-theme="dark"] .review .segmented{background:var(--theme-chrome)}
+:root[data-theme="dark"] .review .segmented button{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+:root[data-theme="dark"] .app .cie-channel-R{color:#ffb1b8}:root[data-theme="dark"] .app .cie-channel-G{color:#9be1bf}:root[data-theme="dark"] .app .cie-channel-B{color:#a9caff}
+/* Scientific color fields and pattern images retain their numeric colors; no filters/inversion. */
+.app svg text[font-size="8"]{font-size:calc(8px * var(--ui-font-scale,1))}
+.app svg text[font-size="9"]{font-size:calc(9px * var(--ui-font-scale,1))}
+.app svg text[font-size="10"]{font-size:calc(10px * var(--ui-font-scale,1))}
+.app svg text[font-size="11"]{font-size:calc(11px * var(--ui-font-scale,1))}
+.app svg text[font-size="12"]{font-size:calc(12px * var(--ui-font-scale,1))}
+.app svg text[font-size="13"]{font-size:calc(13px * var(--ui-font-scale,1))}
+.app svg text[font-size="14"]{font-size:calc(14px * var(--ui-font-scale,1))}
+.app svg text[font-size="15"]{font-size:calc(15px * var(--ui-font-scale,1))}
+.app svg text[font-size="16"]{font-size:calc(16px * var(--ui-font-scale,1))}
+.app svg text[font-size="17"]{font-size:calc(17px * var(--ui-font-scale,1))}
+.app svg text[font-size="18"]{font-size:calc(18px * var(--ui-font-scale,1))}
+.app svg text[font-size="19"]{font-size:calc(19px * var(--ui-font-scale,1))}
+.app svg text[font-size="20"]{font-size:calc(20px * var(--ui-font-scale,1))}
+.app svg text[font-size="21"]{font-size:calc(21px * var(--ui-font-scale,1))}
+.app svg text[font-size="22"]{font-size:calc(22px * var(--ui-font-scale,1))}
+.app svg text[font-size="23"]{font-size:calc(23px * var(--ui-font-scale,1))}
+.app svg text[font-size="24"]{font-size:calc(24px * var(--ui-font-scale,1))}
+.app[data-ui-font]:not([data-ui-font="standard"]) .panel:not(.expanded)>.panel-header{height:auto;min-height:44px;flex-wrap:wrap;row-gap:4px;padding-top:5px;padding-bottom:5px}
+#font-scale{min-width:105px}
+
+:root[data-theme="dark"] .cie-wavelength{fill:#24354b;stroke:#ffffffbb;stroke-width:2px;paint-order:stroke}:root[data-theme="dark"] .cie-locus{stroke:#24354b}
+:root[data-theme="dark"] .app .project,:root[data-theme="dark"] .app .project *{color:var(--theme-muted)!important}
+.app[data-ui-font]:not([data-ui-font="standard"]) .pattern-card>span:last-child{white-space:normal;overflow-wrap:anywhere}
+.app[data-ui-font]:not([data-ui-font="standard"]) #patterns:not(.expanded) .pattern-grid{grid-auto-rows:minmax(102px,auto);align-content:start}
+.app[data-ui-font]:not([data-ui-font="standard"]) #patterns:not(.expanded) .pattern-card{height:auto;min-height:102px}
+.app[data-ui-font]:not([data-ui-font="standard"]) #patterns:not(.expanded) .pattern-card .swatch{min-height:38px;aspect-ratio:auto;flex:1 1 0}
+:root[data-theme="dark"] #chart svg rect[fill="#eaf8f3"]{fill:#1f443f}:root[data-theme="dark"] #chart svg text[fill="#1c8d79"]{fill:#b0efdc}

@@ -17,6 +17,10 @@ namespace Testplan {
         [DataMember] public string text;
         [DataMember] public bool savePath;
         [DataMember] public string pattern;
+        [DataMember] public int runId;
+        [DataMember] public int[] groupIds,pointIds;
+        [DataMember] public string scope;
+        [DataMember] public bool delayMilliseconds;
         [DataMember] public int selectionStart;
         [DataMember] public int selectionLength;
         [DataMember] public List<WebTextRun> recipeRuns;
@@ -28,6 +32,7 @@ namespace Testplan {
         [DataMember] public string color;
     }
     [DataContract] internal sealed class WebPoint {
+        [DataMember] public int index;
         [DataMember] public string x;
         [DataMember] public double y;
     }
@@ -36,12 +41,18 @@ namespace Testplan {
         [DataMember] public string testKey,title,metric,unit,axisX;
         [DataMember] public bool hex;
         [DataMember] public int decimals=4;
+        [DataMember] public int expectedCount,sourcePointCount;
+        [DataMember] public bool deleted;
         [DataMember] public List<WebPoint> points=new List<WebPoint>();
     }
     [DataContract] internal sealed class WebState {
         [DataMember] public bool authorized;
         [DataMember] public bool busy;
         [DataMember] public bool runningRecipe,paused,pauseRequested;
+        [DataMember] public int currentRunId,resultUndoCount;
+        [DataMember] public long meterRevision;
+        [DataMember] public List<WebSerialEntry> serialJournal=new List<WebSerialEntry>();
+        [DataMember] public List<WebMeasurementGroup> allGroups=new List<WebMeasurementGroup>();
         [DataMember] public string serialRxHex;
         [DataMember] public long serialRxTotal,serialRxDropped;
         [DataMember] public List<WebMeasurementGroup> groups=new List<WebMeasurementGroup>();
@@ -75,8 +86,15 @@ namespace Testplan {
         [DataMember] public string id;
         [DataMember] public bool ok;
         [DataMember] public string error;
+        [DataMember] public string path;
         [DataMember] public WebState state;
         [DataMember] public List<WebTextRun> recipeRuns;
+    }
+    [DataContract] internal sealed class WebSerialEntry {
+        [DataMember] public long id;
+        [DataMember] public string kind,message;
+        [DataMember] public int total;
+        [DataMember] public int[] bytes;
     }
     internal static class WebJson {
         internal static string Encode<T>(T value) {

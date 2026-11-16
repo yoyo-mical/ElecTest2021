@@ -1,0 +1,12 @@
+.cie-split{display:none;touch-action:none;user-select:none;position:relative;min-width:10px;cursor:col-resize;outline-offset:-2px}
+.cie-split::before{content:"";position:absolute;inset:0;background:transparent;border-radius:3px}
+.cie-split::after{content:"";position:absolute;width:3px;height:52px;top:calc(50% - 26px);left:calc(50% - 1.5px);background:var(--theme-muted);opacity:.45;border-radius:3px}
+.cie-split:hover::before,.cie-split:focus-visible::before,.cie-split.dragging::before{background:var(--theme-tint)}
+.cie-split:hover::after,.cie-split:focus-visible::after,.cie-split.dragging::after{background:var(--theme-accent);opacity:1}
+#ca.expanded>.body{grid-template-columns:minmax(260px,var(--cie-readout-width,310px)) 10px minmax(0,1fr)}
+#ca.expanded>.body>.cie-card{grid-column:3}
+#ca.expanded #cie-readout-split{display:block;grid-column:2;grid-row:1/span 2}
+
+@container focus-panel (min-width:1001px){#ca.expanded .cie-analysis-content{grid-template-columns:minmax(0,1fr) 10px minmax(190px,var(--cie-tools-width,225px));gap:0}#ca.expanded .cie-analysis-content>.cie-tools{grid-column:3;border-left:0}#ca.expanded #cie-analysis-split{display:block;grid-column:2;grid-row:1}}
+@container focus-panel (max-width:1000px){#ca.expanded #cie-analysis-split{display:none}}
+@container focus-panel (max-width:650px){#ca.expanded #cie-readout-split{display:none}}

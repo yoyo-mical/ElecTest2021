@@ -145,6 +145,10 @@
     <Compile Include="WebHost\BridgeModels.cs" />
     <Compile Include="WebHost\SerialWorkspace.cs" />
     <Compile Include="WebHost\BackendAdapters.cs" />
+    <Compile Include="WebHost\MeasurementResults.cs" />
+    <Compile Include="WebHost\NativeScriptCompiler.cs" />
+    <Compile Include="WebHost\NativePresets.cs" />
+    <Compile Include="WebHost\SerialJournal.cs" />
     <Compile Include="WebHost\WorkspaceBackend.cs" />
     <Compile Include="WebHost\WebWorkspaceForm.cs" />
     <Compile Include="WebHost\BrowserRuntime.cs" />

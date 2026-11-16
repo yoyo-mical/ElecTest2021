@@ -1,0 +1,23 @@
+'use strict';
+// Step-type presentation only: selection does not add a row, run a recipe or send bytes.
+(() => {
+ const panel=document.getElementById('recipe'),item=document.getElementById('item'),details=panel.querySelector('.control-inputs'),summary=details.querySelector('summary'),path=document.getElementById('control-path'),choose=document.getElementById('choose-control-file');
+ const saveField=document.createElement('label');saveField.className='field';saveField.innerHTML='<span>测量数据保存目录</span><input id="recipe-save-path" aria-label="测量数据保存目录" placeholder="例如 D:\\Measurements">';details.querySelector('.control-fields').append(saveField);const savePath=saveField.querySelector('input');
+ const fields={Pattern:[document.getElementById('control-pattern').closest('.field'),document.getElementById('pattern-params').closest('.field')],DownLoad:[document.getElementById('download-content').closest('.field')],Read:[path.closest('.field')],Save:[saveField]};
+ const labels=[...details.querySelectorAll('.control-fields>.field')],pathLabel=path.closest('.field').querySelector('span'),help=details.querySelector('small'),empty=document.createElement('p');empty.id='recipe-step-empty';empty.className='recipe-step-empty';details.querySelector('.control-fields').after(empty);
+ const settings=panel.querySelector('.recipe-settings');
+ for(const [id,label,initial,min,max]of [['recipe-goto-step','从第几步开始（从1计）','1','1','256'],['recipe-goto-count','重复次数','1','0','3000']]){const field=document.createElement('label');field.className='field';field.dataset.goto='true';const title=document.createElement('span');title.textContent=label;const input=document.createElement('input');input.id=id;input.type='number';input.step='1';input.min=min;input.max=max;input.value=initial;input.setAttribute('aria-label',label);field.append(title,input);settings.append(field);}
+ const gotoStep=document.getElementById('recipe-goto-step'),gotoCount=document.getElementById('recipe-goto-count');
+ const add=actions.add;actions.add=function(){if(item.value!=='Goto')return add.apply(this,arguments);if(running)return;const target=Number(gotoStep.value),count=Number(gotoCount.value);const source=document.getElementById('raw-recipe').innerText.replace(/\s+$/,'');const length=recipeTextMode?(source?source.split('\n').length:0):rows.length;for(const [input,value,min,max,label]of [[gotoStep,target,1,Math.min(256,length),'起始步骤'],[gotoCount,count,0,3000,'重复次数']]){input.removeAttribute('aria-invalid');if(!input.value.trim()||!Number.isInteger(value)||value<min||value>max){input.setAttribute('aria-invalid','true');if(!panel.classList.contains('expanded'))panel.querySelector('[data-expand=recipe]').click();input.focus();input.select();window.ElecRecipeValidation?.report(label+'无效：起始步骤必须指向已有步骤，次数为0–3000整数');toast(label+'无效；起始步骤必须指向已有步骤，次数为0–3000整数。');return;}}stop();if(recipeTextMode){const line=document.createElement('div');line.textContent='Goto '+(target-1)+' '+count;if(source)document.getElementById('raw-recipe').append(line);else document.getElementById('raw-recipe').replaceChildren(line);document.getElementById('raw-recipe').dispatchEvent(new Event('input',{bubbles:true}));}else{rows.push(['Goto','第 '+target+' 步起',String(count)+' 次','—','—']);selected=rows.length-1;renderRows();}toast('已添加 Goto · 网页仅演示，不执行真实循环');};
+ function render(switching=false){const type=item.value,full=panel.classList.contains('expanded'),visible=fields[type]||[];for(const f of labels)f.hidden=!full&&!visible.includes(f);
+  summary.textContent=full?'附加参数':({Pattern:'图案参数',DownLoad:'下发代码',Read:'读取文件',Save:'保存目录'})[type]||'附加参数';
+  empty.hidden=full||visible.length>0;empty.textContent=type==='Goto'?'在步骤参数中填写起始步骤和重复次数，再点“添加步骤”。文本指令沿用原版从0起的行号；界面步骤从1起。网页不执行真实循环。':'当前 '+type+' 步骤无需图案、代码或文件路径。';
+  help.hidden=!full&&visible.length===0;help.textContent=full?'配置项完整展示；只有选择的项目用于添加步骤。网页不执行文件或写入本机目录。':({Pattern:'选择预设可填入图案代码；切换项目不执行步骤。',DownLoad:'填写 DownLoad 步骤的代码内容，不会自动下发。',Read:'选择代码文件或填写完整路径。网页只显示文件名，不读取或执行文件。',Save:'填写本机保存目录；实际数据保存需桌面版执行。'})[type]||'';
+  pathLabel.textContent='Read · 代码文件路径';choose.hidden=!full&&type!=='Read';
+  for(const f of panel.querySelectorAll('.recipe-settings>.field')){if(f.contains(item))continue;f.hidden=full?false:type==='Goto'?!f.dataset.goto:!!f.dataset.goto||visible.length>0;}
+  if(full)details.open=true;else if(switching)details.open=visible.length>0;
+ }
+ item.addEventListener('change',()=>render(true));
+ const reset=actions.reset;actions.reset=function(){savePath.value='';const result=reset.apply(this,arguments);render();return result;};
+ new MutationObserver(()=>render()).observe(panel,{attributes:true,attributeFilter:['class']});render();
+})();

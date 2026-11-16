@@ -1,0 +1,20 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+namespace Testplan {
+    public partial class ARMCode {
+        internal static Func<string> WebResultsCsv;
+        internal void WebPrepareModuleIndex(){
+            codeMarkDic.Clear();string open=null;var seen=new HashSet<string>();
+            for(int i=0;i<richTextBox1.Lines.Length;i++){var m=Regex.Match(richTextBox1.Lines[i].Trim(),@"^//(END)?(VGH|VGL|VCOM|CKV|CKH|EQ)$",RegexOptions.IgnoreCase);if(!m.Success)continue;var name=m.Groups[2].Value.ToUpperInvariant();var marker="//"+(m.Groups[1].Success?"END":"")+name;if(!m.Groups[1].Success){if(open!=null||!seen.Add(name))throw new InvalidOperationException("模块重复或嵌套："+name);open=name;}else{if(open!=name)throw new InvalidOperationException("模块结束标记不匹配："+name);open=null;}codeMarkDic.Add(marker,i);}if(open!=null)throw new InvalidOperationException(open+" 缺少结束标记。");
+        }
+        internal string WebCompileScript(){
+            if(richTextBox1.Text.Length>100000)throw new InvalidOperationException("脚本最多100000字符。");WebPrepareModuleIndex();var parameters=new Dictionary<string,int>{{"VGH",(int)numericUpDown1.Value},{"VGL",(int)numericUpDown2.Value},{"VCOM",(int)numericUpDown3.Value},{"CKV",(int)numericUpDown4.Value},{"CKH",(int)numericUpDown5.Value},{"EQ",(int)numericUpDown6.Value}};
+            var source=Regex.Replace(richTextBox1.Text,@"/\*[\s\S]*?\*/","");if(source.Contains("/*")||source.Contains("*/"))throw new InvalidOperationException("块注释不完整。");var output=new System.Text.StringBuilder();int line=0;foreach(var original in source.Split('\n')){line++;var raw=Regex.Replace(original,@"//.*$","").Trim();if(raw.Length==0)continue;raw=" "+Regex.Replace(raw,@"\s+"," ");raw=Regex.Replace(raw,@" (VGH|VGL|VCOM|CKV|CKH|EQ)\b",m=>"02"+parameters[m.Groups[1].Value.ToUpperInvariant()].ToString("X2"),RegexOptions.IgnoreCase);var hex=Regex.Replace(raw,@"\s","0").ToUpperInvariant();if(hex.Length%2!=0||!Regex.IsMatch(hex,@"\A[0-9A-F]+\z"))throw new InvalidOperationException("第 "+line+" 行不是完整HEX字节。");output.Append(hex);}if(output.Length==0)throw new InvalidOperationException("脚本无有效指令。");if(output.Length>199988)throw new InvalidOperationException("脚本过长。");return "AA01"+output+"0F001248";
+        }
+        internal void WebDownloadLatest(){var frame=WebCompileScript();UART.WebWriteBytes(SerialPayload.Parse(frame,"HEX","none"));}
+        internal void WebFormatOnly(){richTextBox1.Text=string.Join("\n",richTextBox1.Text.Split('\n').Select(l=>Regex.Replace(l.Trim(),@"[ \t]+"," ")));}
+        internal void WebCommentProtected(){int a=richTextBox1.SelectionStart,b=a+richTextBox1.SelectionLength;string text=richTextBox1.Text;int start=text.LastIndexOf('\n',Math.Max(0,a-1))+1,end=text.IndexOf('\n',Math.Min(text.Length,b));if(end<0)end=text.Length;var lines=text.Substring(start,end-start).Split('\n');Func<string,bool> marker=l=>Regex.IsMatch(l.Trim(),@"^//(END)?(VGH|VGL|VCOM|CKV|CKH|EQ)$",RegexOptions.IgnoreCase);var eligible=lines.Where(l=>l.Trim().Length>0&&!marker(l)).ToArray();bool remove=eligible.Length>0&&eligible.All(l=>l.TrimStart().StartsWith("//"));var replacement=string.Join("\n",lines.Select(l=>l.Trim().Length==0||marker(l)?l:remove?Regex.Replace(l,@"^(\s*)//","$1"):"//"+l));richTextBox1.Select(start,end-start);richTextBox1.SelectedText=replacement;}
+    }
+}

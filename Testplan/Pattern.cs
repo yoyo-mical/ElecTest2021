@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -41,7 +41,7 @@ namespace Testplan
                     }
                     else
                     {
-                        UART.sp.Write(strcode);
+                        UART.sp.Write(strcode);UART.WebJournal("TX",System.Text.Encoding.ASCII.GetBytes(strcode));
                         n = strcode.Length;
 
                         //MessageBox.Show(Convert.ToString(values));

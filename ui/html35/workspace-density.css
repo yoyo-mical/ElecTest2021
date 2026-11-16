@@ -1,0 +1,38 @@
+/* Main workspace keeps essentials; expanded panels expose every original control. */
+.panel:not(.expanded):not(.workspace-details-open) [data-workspace-secondary]:not(.active){display:none!important}
+.panel-header .workspace-more{font-size:20px;line-height:1;width:25px;min-width:25px;padding:0;letter-spacing:1px;color:var(--theme-muted)}
+.workspace-details-open .workspace-more{background:var(--theme-tint);border-color:var(--theme-accent);color:var(--theme-accent)}
+.panel.expanded .workspace-more{display:none}
+#code:not(.expanded)>.panel-header>small,#chart:not(.expanded)>.panel-header>small,#recipe:not(.expanded)>.panel-header>small,#patterns:not(.expanded)>.panel-header>small{display:none}
+.panel:not(.expanded):not(.workspace-details-open) .mini-toolbar{gap:0}
+#chart:not(.expanded):not(.workspace-details-open) .chart-tabs{gap:5px;flex-wrap:wrap}
+#chart:not(.expanded):not(.workspace-details-open) .chart-tab-spacer{flex:1;min-width:0}
+#chart:not(.expanded):not(.workspace-details-open) .chart-tabs>button{font-size:11px;padding:6px}
+#recipe:not(.expanded):not(.workspace-details-open) .recipe-command-area{gap:8px;align-items:center}
+#recipe:not(.expanded):not(.workspace-details-open) .recipe-edit-toolbar{flex:0 0 auto;min-width:0}
+#recipe:not(.expanded):not(.workspace-details-open) .recipe-run-controls{gap:5px;flex:1;justify-content:flex-start}
+#recipe:not(.expanded):not(.workspace-details-open) .recipe-modes{gap:6px}
+#ca:not(.expanded):not(.workspace-details-open) .measure{flex:1;min-height:80px}
+#ca:not(.expanded):not(.workspace-details-open) .metric-grid{margin:6px 0}
+#uart:not(.expanded):not(.workspace-details-open) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#uart:not(.expanded):not(.workspace-details-open) .serial-buttons>[data-action=connect]{flex:1}
+#patterns:not(.expanded):not(.workspace-details-open) .pattern-grid{min-height:160px}
+#patterns:not(.expanded):not(.workspace-details-open) .pattern-library-focus>.row{margin-top:2px}
+
+#chart:not(.expanded) #chart-current-workspace[data-mode=both]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,1fr) minmax(150px,1fr);overflow:auto}
+/* Keep narrow device headers on one line and keep the main UART settings directly accessible. */
+.panel:not(.expanded)>.panel-header{gap:5px;padding:0 9px}
+.panel:not(.expanded)>.panel-header>small{display:none}
+.panel:not(.expanded)>.panel-header h2{white-space:nowrap;flex-shrink:0;font-size:12px}
+.panel:not(.expanded)>.panel-header .panel-actions{gap:4px;min-width:0}
+.panel:not(.expanded)>.panel-header .state-pill{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#uart:not(.expanded):not(.workspace-details-open) .field-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#uart:not(.expanded):not(.workspace-details-open) .field-grid>.field:nth-child(-n+2){grid-column:span 3}
+#uart:not(.expanded):not(.workspace-details-open) .field-grid>.field:nth-child(n+3){grid-column:span 2}
+#uart:not(.expanded):not(.workspace-details-open) .serial-log{height:100px;min-height:64px}
+#uart:not(.expanded):not(.workspace-details-open) .serial-receive,#uart:not(.expanded):not(.workspace-details-open) .serial-manual-send{gap:5px}
+/* Compact UART receive area follows the available panel height. */
+#uart:not(.expanded):not(.workspace-details-open) .serial-connection{flex:0 0 auto}
+#uart:not(.expanded):not(.workspace-details-open) .serial-receive{flex:1 1 0;min-height:130px;overflow:hidden}
+#uart:not(.expanded):not(.workspace-details-open) .serial-receive>.row,#uart:not(.expanded):not(.workspace-details-open) .serial-receive-toolbar,#uart:not(.expanded):not(.workspace-details-open) .serial-console-info{flex-shrink:0}
+#uart:not(.expanded):not(.workspace-details-open) .serial-log{flex:1 1 0;height:auto;min-height:48px;overflow:auto}

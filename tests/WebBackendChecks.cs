@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using Testplan;
 class WebBackendChecks {
     static int count;
+    static void Await(System.Threading.Tasks.Task task){while(!task.IsCompleted){Application.DoEvents();System.Threading.Thread.Sleep(1);}task.GetAwaiter().GetResult();}
     static void Check(bool value,string label){if(!value)throw new Exception(label);count++;Console.WriteLine("PASS "+label);}
     static void Denied(Action action,string label){try{action();}catch{Check(true,label);return;}throw new Exception("Unexpected allow: "+label);}
     static WebRequest Request(string operation,Dictionary<string,string> fields=null){return new WebRequest{id="test",operation=operation,args=new WebArguments{fields=fields}};}
@@ -31,10 +32,10 @@ class WebBackendChecks {
     [STAThread]static void Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);WeifenLuo.WinFormsUI.Docking.PatchController.EnableAll=true;
         Denied(()=>new WorkspaceBackend(),"backend cannot initialize before authorization");
-        Denied(()=>AppLicense.RefreshAsync(args[0]+".missing").GetAwaiter().GetResult(),"missing startup license rejected");
-        AppLicense.RefreshAsync(args[0]).GetAwaiter().GetResult();
+        Denied(()=>Await(AppLicense.RefreshAsync(args[0]+".missing")),"missing startup license rejected");
+        Await(AppLicense.RefreshAsync(args[0]));
         System.IO.File.Delete(args[0]);
-        AppLicense.Ensure(); AppLicense.RefreshAsync(args[0]).GetAwaiter().GetResult();
+        AppLicense.Ensure(); Await(AppLicense.RefreshAsync(args[0]));
         Check(AppLicense.Edition=="Standard","startup admission survives unavailable list without revalidation");
         var webFile=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web","native.js");
         var originalWeb=System.IO.File.ReadAllBytes(webFile);
@@ -51,8 +52,8 @@ class WebBackendChecks {
             Denied(()=>backend.Execute(Request("process.start")),"arbitrary native operations rejected");
             Denied(()=>backend.Execute(Request("set",new Dictionary<string,string>{{"arm.vgh","not-hex"}})),"invalid original HEX parameter rejected");
             DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"10","12.5");state=backend.Snapshot();Check(state.points.Count==1&&state.points[0].x=="10"&&state.points[0].y==12.5,"original chart event bus forwards exact sample values");
-            var csv=backend.ChartCsv();Check(csv.Contains("\"10\",12.5")&&!csv.Contains("演示"),"current CSV contains exact original samples without interpolation or demo data");
-            DataChart.fs.intstrstrEdit(0,"=malicious","7");Check(backend.ChartCsv().Contains("\"'=malicious\",7"),"CSV text labels are quoted and formula-safe");
+            var csv=backend.ChartCsv();Check(csv.Contains("\"10\",\"JEITA\",\"dB\",12.5")&&!csv.Contains("演示"),"current CSV contains exact original samples without interpolation or demo data");
+            DataChart.fs.intstrstrEdit(0,"=malicious","7");Check(backend.ChartCsv().Contains("\"'=malicious\",\"JEITA\",\"dB\",7"),"CSV text labels are quoted and formula-safe");
             var encoded=WebJson.Encode(new WebReply{id="safe",ok=true,state=state});Check(WebJson.Decode<WebReply>(encoded).state.points[0].y==12.5,"JSON snapshot round-trip preserves sample");
             DataChart.CurrentTest="Gamma";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"1","300");
             var archived=backend.Snapshot();Check(archived.groups.Count==2&&archived.groups[0].points[0].y==12.5&&archived.groups[1].testKey=="Gamma","new curve keeps previous real sample group and independent metadata");
@@ -68,6 +69,12 @@ class WebBackendChecks {
             var pause=new RecipePauseController();pause.Set(true);bool observedPause=false,stopped=false;
             using(var timer=new Timer{Interval=35}){timer.Tick+=(s,e)=>{observedPause=pause.Paused;pause.Set(false);timer.Stop();};timer.Start();Check(pause.Wait(()=>stopped)&&observedPause&&!pause.Paused,"cooperative boundary pauses and resumes original execution loop");}
             pause.Set(true);using(var timer=new Timer{Interval=35}){timer.Tick+=(s,e)=>{stopped=true;pause.Set(false);timer.Stop();};timer.Start();Check(!pause.Wait(()=>stopped)&&!pause.Requested,"stop releases paused checkpoint without executing a new step");}
+            var ids=backend.Snapshot().groups.Select(g=>g.runId).ToArray();var del=Request("results.deletePoints");del.args.runId=ids[0];del.args.pointIds=new[]{1};backend.Execute(del);Check(backend.Snapshot().groups[0].points.Count==1&&backend.Snapshot().groups[0].points[0].index==2,"point removal preserves original IDs and raw acquisition order");backend.Execute(Request("results.undo"));Check(backend.Snapshot().groups[0].points.Count==2,"native undo restores removed original points");
+            var dg=Request("results.deleteGroups");dg.args.groupIds=new[]{ids[1]};backend.Execute(dg);Check(backend.Snapshot().points.Count==0&&backend.Snapshot().allGroups.Last().deleted,"deleting current group clears every view without deleting raw source");backend.Execute(Request("results.undo"));Check(backend.Snapshot().points.Count==1,"undo restores the current group view");
+            var arm=(ARMCode)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(ARMCode)).GetValue(backend);backend.Execute(Request("set",new Dictionary<string,string>{{"arm.script","//VCOM\nA 0 VCOM\n//ENDVCOM"},{"arm.vcom","06"}}));var frame1=arm.WebCompileScript();backend.Execute(Request("set",new Dictionary<string,string>{{"arm.vcom","07"}}));var frame2=arm.WebCompileScript();Check(frame1!=frame2&&frame1.Contains("0206")&&frame2.Contains("0207"),"Run Code compilation reads current parameter without formatting cache");
+            var msAdd=Request("recipe.add",new Dictionary<string,string>{{"recipe.item","Delay"},{"recipe.delay","100"}});msAdd.args.delayMilliseconds=true;backend.Execute(msAdd);Check(backend.Snapshot().recipe.Contains("DelayMs 100"),"new millisecond Delay preserves explicit syntax and legacy Delay seconds");
+            UART.WebJournalSummary=true;for(int i=0;i<10000;i++)UART.WebJournal("TX",new byte[32]);Check(UART.WebJournalSnapshot().Count<=1000&&UART.WebJournalSnapshot().Sum(e=>e.bytes.Length)==0,"long recipe journal remains bounded and stores summaries without payload");UART.WebJournalSummary=false;for(int i=0;i<400;i++)UART.WebJournal("RX",new byte[4096]);Check(UART.WebJournalSnapshot().Sum(e=>e.bytes.Length)<=1048576&&UART.WebJournalForUi().Sum(e=>e.bytes.Length)<=65536,"recent journal payload and UI transfer budgets are enforced");
+            var journalCount=UART.WebJournalSnapshot().Last().id;UART.WebJournalMode="off";UART.WebJournal("TX",new byte[5]);Check(UART.WebJournalSnapshot().Last().id==journalCount,"paused journal does not capture communication events");UART.WebJournalMode="detail";
             var hostile=Request("set",new Dictionary<string,string>{{"arm.script","</script><script>alert(1)</script>"}});reply=backend.Execute(hostile);Check(reply.state.script==hostile.args.fields["arm.script"],"script-like editor text stays data in C#");
             if(args.Length>1) CheckPatternWire(backend,args[1]);
             AppLicense.Lock("test shutdown");Denied(()=>backend.Execute(Request("recipe.run")),"explicit shutdown lock blocks execution");Denied(()=>backend.Snapshot(),"explicit shutdown lock blocks result publication");backend.Stop();Check(true,"stop remains callable after explicit lock");

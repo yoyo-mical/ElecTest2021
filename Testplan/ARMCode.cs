@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -420,7 +420,7 @@ namespace Testplan
                     }
                     else
                     {
-                        UART.sp.Write(code);
+                        UART.sp.Write(code);UART.WebJournal("TX",System.Text.Encoding.ASCII.GetBytes(code));
                         n = code.Length;
                         //MessageBox.Show(Convert.ToString(values));
                     }
@@ -515,6 +515,7 @@ namespace Testplan
 
         private void saveCsv(string path,string name)
         {
+            if(WebResultsCsv!=null){if(!AppLicense.AllowOperation())return;var content=WebResultsCsv();if(string.IsNullOrEmpty(content))throw new InvalidOperationException("没有测量结果可保存。");System.IO.File.AppendAllText(System.IO.Path.Combine(path,name+".csv"),content,new System.Text.UTF8Encoding(true));return;}
             if (!AppLicense.AllowOperation()) return;
             if (dataGridView2.Rows.Count == 0)
             {

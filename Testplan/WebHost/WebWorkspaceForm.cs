@@ -43,6 +43,7 @@ namespace Testplan {
                 StartupDiagnostics.Write("Web integrity passed.");
                 licenseSettings=AppLicense.ReadSettings();
                 path=licenseSettings.licensePath;
+                try{await RefreshAuthorization(path,false);}catch(Exception ex){lastError=ex.Message;}
                 var assets=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web");
                 if(!File.Exists(Path.Combine(assets,"index.html")))throw new IOException("缺少 Web 界面文件，请完整解压程序包。");
                 string userData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ElecTest2026","WebView2");
@@ -53,7 +54,8 @@ namespace Testplan {
                     catch(Exception ex){StartupDiagnostics.Write("WebView2 runtime attempt failed: "+ex);last=ex;Controls.Remove(view);view.Dispose();}
                 }
                 if(last!=null||browser==null)throw new InvalidOperationException("无法启动 WebView2。请安装 Microsoft Edge WebView2 Runtime，或随包提供完整 x86 WebView2Runtime 目录。",last);
-                var core=browser.CoreWebView2;
+                browser.ZoomFactor=1.0;var core=browser.CoreWebView2;
+
                 core.Settings.AreDevToolsEnabled=false;core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.IsStatusBarEnabled=false;core.Settings.AreHostObjectsAllowed=false;core.Settings.IsZoomControlEnabled=false;
                 core.SetVirtualHostNameToFolderMapping("electest.local",assets,CoreWebView2HostResourceAccessKind.DenyCors);
                 core.NavigationStarting+=(s,e)=>{if(e.Uri!=AppUrl)e.Cancel=true;};
@@ -111,6 +113,7 @@ namespace Testplan {
                 if(request.operation=="pause"||request.operation=="resume"){AppLicense.Ensure();if(backend==null)throw new InvalidOperationException("尚未初始化。");backend.Pause(request.operation=="pause");Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 AppLicense.Ensure();if(backend==null)throw new UnauthorizedAccessException("请先完成授权检查。");
                 if(request.operation=="clipboard.copy"){if((args.text??"").Length>300000)throw new InvalidOperationException("复制内容过长。");if(!string.IsNullOrEmpty(args.text))Clipboard.SetText(args.text);Post(new WebReply{id=request.id,ok=true,state=State()});return;}
+                if(request.operation=="recipe.browse"){if(backend.Busy)throw new InvalidOperationException("运行时不能选择文件。");string chosen=null;if(args.scope=="save"){using(var dialog=new FolderBrowserDialog())if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.SelectedPath;}else{using(var dialog=new OpenFileDialog{Filter="脚本文件|*.txt;*.arm|所有文件|*.*"})if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.FileName;}Post(new WebReply{id=request.id,ok=true,path=chosen,state=State()});return;}
                 if(operationQueued||backend.Busy)throw new InvalidOperationException("当前操作仍在执行，请先停止或等待返回。");
                 // Unwind WebView2's message callback before running legacy STA code.
                 // DoEvents in the original flow can then deliver later stop messages.
