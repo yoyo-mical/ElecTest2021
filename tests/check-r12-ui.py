@@ -38,6 +38,7 @@ with sync_playwright() as p:
  q.evaluate('testState.groups[2].completed=false;testState.allGroups=testState.groups;testPush({busy:true,runningRecipe:true})')
  q.click('#results-manage-tab');assert not q.locator('#results-group-table tbody tr').nth(0).locator('input').is_disabled();assert q.locator('#results-group-table tbody tr').nth(2).locator('input').is_disabled()
  q.locator('#results-group-table tbody tr').nth(0).locator('input').check();assert not q.locator('#results-delete-groups').is_disabled()
+ q.locator('#results-select-groups').check();assert q.locator('#results-select-groups').is_checked();q.locator('#results-select-groups').uncheck();assert q.locator('#results-delete-groups').is_disabled()
  q.evaluate('testPush({busy:false,runningRecipe:false})');q.click('#chart [data-expand]')
  q.select_option('#theme','dark');q.click('#recipe [data-expand]');q.click('#text-mode');q.locator('#raw-recipe').evaluate('(e)=>{const span=document.createElement("span");span.style.color="#000000";span.textContent="VCOM C5 DD 1 300 false";e.replaceChildren(span);}')
  assert q.locator('#raw-recipe span').evaluate('(e)=>getComputedStyle(e).color')==q.locator('#raw-recipe').evaluate('(e)=>getComputedStyle(e).color')

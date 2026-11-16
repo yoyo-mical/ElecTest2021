@@ -18,7 +18,7 @@ internal static readonly string[] Entries = new string[] {
 "de072400a72a57423ba8e5e605709fe1c33880e73fa2ef02246c11edd35cd723|measurement-export-entry.css",
 "a67ca9d1c0ab268d627e65a3d3dceff632843143120abfa21b6740d1f7775bbd|measurement-export-entry.js",
 "179c36a86ef9b198aa833eb99a442f5e9a5f8ff6f4560bc4f27d07c2b30af01a|measurement-manager.css",
-"56841b8ee205ca3b0ae385c7e1b66a83fa27a951526db3377e6820994ec48771|measurement-manager.js",
+"11e104493d529c4a209ef6b4b56970f3dd566454a2beac1a1fb62d04d198fa95|measurement-manager.js",
 "e81ee9b8fd771e280070264e7f5d51b1b69a7f5af6b19dfb8b438a5a574dee14|native-chromaticity-tools.js",
 "b3f05c4d93be853c480271532624783897b5c651229f114132eabb09b404a2a3|native-chromaticity.js",
 "c317e480ed4a8bef52f8ecd2635a010fb56ac1d4ed52c21b97adb2d24d8919bb|native-finish.js",
