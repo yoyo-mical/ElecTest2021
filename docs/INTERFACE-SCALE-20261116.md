@@ -28,7 +28,7 @@
 - `tests/check-interface-scale.py`：旧配置兼容、125%序列化回存且不改license/contact、错误范围拒绝。
 - `tests/check-license-notice.py`：原授权联系人/提示/配置不能授权的检查仍通过。
 - `tests/check-interface-scale-ui.py`：界面入口、原生缩放请求、状态同步、运行中可调、不修改测量数据、无CSS transform；无JS错误。
-- .NET Framework4.8集成编译通过，SDK替代只用于临时编译；真实SDK编译另行记录。
+- .NET Framework4.8集成编译通过，SDK替代只用于临时编译；真实厂商SDK x86编译也已通过（内部检查输出在/tmp，未打包）。
 - 4K布局预览：`artifacts/interface-scale-review-20261116/4k-windows200-ui100.png`、`4k-windows200-ui125.png`。模拟Windows200%和原生页面缩放改变的CSS视口/像素密度，只作布局预览，不是用户Windows显示器的实机验收。
 
 本轮先改源码与预览，不覆盖已发布r8。仍需新版本打包后才能在用户电脑使用此接口；当前用户可先用r8“字体→大130%”临时加大文字，但不会同步加大所有控件。
