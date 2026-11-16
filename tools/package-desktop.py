@@ -16,7 +16,7 @@ if (src/'WebView2Runtime').is_dir():shutil.copytree(src/'WebView2Runtime',dst/'W
 for name in ['BUILD-INFO.json','NATIVE-IMPORTS.json']:
  if (src/name).is_file():shutil.copy2(src/name,dst/name)
 for file in (r/'tools/windows-diagnostics').iterdir():shutil.copy2(file,dst/file.name)
-(out/'settings.json').write_text(json.dumps({'licensePath':'','administrator':'Wuhao Studio','contact':'请飞书联系吴浩开通 ElecTest2026 权限'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+(out/'settings.json').write_text(json.dumps({'licensePath':'','uiScale':100,'administrator':'Wuhao Studio','contact':'请飞书联系吴浩开通 ElecTest2026 权限'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 (dst/'使用说明.txt').write_text('''ElecTest2026 便携结构测试包
 
 根目录只保留：ElecTest2026.exe、settings.json、程序及运行组件。

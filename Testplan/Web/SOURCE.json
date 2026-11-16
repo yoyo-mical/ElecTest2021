@@ -34,6 +34,7 @@
     "recipe-steppers.js",
     "measurement-export-entry.js",
     "appearance-review.js",
+    "interface-scale.js",
     "measurement-manager.js",
     "result-group-view.js",
     "native-finish.js"

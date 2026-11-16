@@ -152,6 +152,7 @@
     <Compile Include="WebHost\WorkspaceBackend.cs" />
     <Compile Include="WebHost\WebWorkspaceForm.cs" />
     <Compile Include="WebHost\BrowserRuntime.cs" />
+    <Compile Include="Authorization\InterfaceScale.cs" />
     <Compile Include="Authorization\WebIntegrity.cs" />
     <Compile Include="Authorization\WebIntegrityData.cs" />
     <Compile Include="Authorization\LicenseNotice.cs" />

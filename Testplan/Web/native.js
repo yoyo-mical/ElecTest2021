@@ -52,7 +52,7 @@ function applyState(next,force=false){
  $$('#ca input[name=mode]').forEach((el,i)=>{el.checked=next.fields?.['meter.mode']===['Color','FMA','JEITA'][i];});
  const lv=next.readings?.lv;$('#lv').textContent=lv||'— —';for(const el of $$('[data-reading]'))el.textContent=next.readings?.[el.dataset.reading]||'—';
  $('#run-state').textContent=next.paused?'已暂停':next.pauseRequested?'等待安全暂停点':next.busy?'正在执行':'就绪';$('#run-dot').classList.toggle('green',next.busy);
- const connection=$('.top-right>.row');if(connection){connection.replaceChildren();const dot=document.createElement('i');dot.className='dot'+(next.serialConnected||next.meterConnected?' green':'');connection.append(dot,document.createTextNode(next.serialConnected||next.meterConnected?'设备已连接':'等待设备连接'));}$('#effective-size').textContent=innerWidth+' × '+innerHeight+' · DPI '+Math.round(devicePixelRatio*100)+'%';
+ const connection=$('.top-right>.row');if(connection){connection.replaceChildren();const dot=document.createElement('i');dot.className='dot'+(next.serialConnected||next.meterConnected?' green':'');connection.append(dot,document.createTextNode(next.serialConnected||next.meterConnected?'设备已连接':'等待设备连接'));}$('#effective-size').textContent=innerWidth+' × '+innerHeight+' · 界面 '+(next.uiScale||100)+'%';
  $('#progress').textContent=(next.currentLine+1)+' / '+(next.recipe??'').split('\n').length+' 行';
  updateLines();renderRecipe();renderPatternsState();renderChart();dispatchEvent(new Event('native-state'));
 }
@@ -96,7 +96,7 @@ const theme=$('#theme');theme.onchange=()=>{document.documentElement.dataset.the
 let authPanelOpen=false;
 $('#authorize').onclick=safe(async()=>{const button=$('#authorize');button.disabled=true;try{const reply=await native('authorize',{path:$('#license-path').value,savePath:$('#save-license').checked});authPanelOpen=false;applyState(reply.state,true);}catch(error){$('#auth-error').textContent=error.message;}finally{button.disabled=false;}});
 $('#disconnect-locked').onclick=safe(()=>native('disconnect'));
-new ResizeObserver(renderChart).observe($('.plot-wrap'));addEventListener('resize',()=>{if(state)$('#effective-size').textContent=innerWidth+' × '+innerHeight+' · DPI '+Math.round(devicePixelRatio*100)+'%';});
+new ResizeObserver(renderChart).observe($('.plot-wrap'));addEventListener('resize',()=>{if(state)$('#effective-size').textContent=innerWidth+' × '+innerHeight+' · 界面 '+(next.uiScale||100)+'%';});
 if(window.chrome?.webview){chrome.webview.addEventListener('message',event=>{const reply=event.data;if(!reply||!['reply','state'].includes(reply.type))return;if(reply.type==='state'){applyState(reply.state);if(authPanelOpen)document.documentElement.classList.remove('native-authorized');return;}const waiting=pending.get(reply.id);if(!waiting)return;pending.delete(reply.id);clearTimeout(waiting.timeout);if(reply.state&&!reply.state.authorized)applyState(reply.state);reply.ok?waiting.resolve(reply):waiting.reject(Error(reply.error||'本机操作失败'));});addEventListener('DOMContentLoaded',()=>native('hello').then(reply=>{applyState(reply.state,true);}).catch(error=>$('#auth-error').textContent=error.message));}
 else {$('#auth-screen').hidden=false;$('#auth-error').textContent='请从 ElecTest2026 程序打开此界面，浏览器无法访问设备或获取授权。';}
 // Start with no scripts, measurements, curves, selected fake rows or fake device state.

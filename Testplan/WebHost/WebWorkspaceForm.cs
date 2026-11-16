@@ -54,7 +54,7 @@ namespace Testplan {
                     catch(Exception ex){StartupDiagnostics.Write("WebView2 runtime attempt failed: "+ex);last=ex;Controls.Remove(view);view.Dispose();}
                 }
                 if(last!=null||browser==null)throw new InvalidOperationException("无法启动 WebView2。请安装 Microsoft Edge WebView2 Runtime，或随包提供完整 x86 WebView2Runtime 目录。",last);
-                browser.ZoomFactor=1.0;var core=browser.CoreWebView2;
+                browser.ZoomFactor=InterfaceScale.Factor(licenseSettings.uiScale);var core=browser.CoreWebView2;
 
                 core.Settings.AreDevToolsEnabled=false;core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.IsStatusBarEnabled=false;core.Settings.AreHostObjectsAllowed=false;core.Settings.IsZoomControlEnabled=false;
                 core.SetVirtualHostNameToFolderMapping("electest.local",assets,CoreWebView2HostResourceAccessKind.DenyCors);
@@ -65,7 +65,7 @@ namespace Testplan {
                 core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
                 core.WebResourceRequested+=(s,e)=>{Uri uri;if(!Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.Host!="electest.local"){e.Response=core.Environment.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","");}};
                 core.WebMessageReceived+=OnMessage;
-                core.NavigationCompleted+=(s,e)=>{ready=e.IsSuccess;if(!ready)ShowFailure("本地界面加载失败："+e.WebErrorStatus);};
+                core.NavigationCompleted+=(s,e)=>{ready=e.IsSuccess;if(e.IsSuccess)browser.ZoomFactor=InterfaceScale.Factor(licenseSettings.uiScale);if(!ready)ShowFailure("本地界面加载失败："+e.WebErrorStatus);};
                 StartupDiagnostics.Write("WebView2 ready; navigating local interface.");
                 core.Navigate(AppUrl);browser.BringToFront();stateTimer.Start();
             }catch(Exception ex){StartupDiagnostics.Write(ex.ToString());ShowAuthorizationNotice(ex.Message,"ElecTest2026 · 启动未完成");ShowFailure(ex.Message+(ex.InnerException!=null?"\n"+ex.InnerException.Message:""));}
@@ -91,8 +91,8 @@ namespace Testplan {
             MessageBox.Show(this,LicenseNotice.Format(DisplayAccount(),reason,licenseSettings),title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
         private WebState State(){
-            if(authorized&&backend!=null){try{var state=backend.Snapshot();state.configuredPath=path;state.error=lastError;state.administrator=licenseSettings.administrator;state.contact=licenseSettings.contact;return state;}catch(Exception ex){lastError=ex.Message;}}
-            return new WebState{authorized=false,configuredPath=path,error=lastError,account=DisplayAccount(),administrator=licenseSettings.administrator,contact=licenseSettings.contact};
+            if(authorized&&backend!=null){try{var state=backend.Snapshot();state.uiScale=licenseSettings.uiScale;state.configuredPath=path;state.error=lastError;state.administrator=licenseSettings.administrator;state.contact=licenseSettings.contact;return state;}catch(Exception ex){lastError=ex.Message;}}
+            return new WebState{authorized=false,uiScale=licenseSettings.uiScale,configuredPath=path,error=lastError,account=DisplayAccount(),administrator=licenseSettings.administrator,contact=licenseSettings.contact};
         }
         private void Post(WebReply reply){if(!closed&&ready&&browser!=null&&browser.CoreWebView2!=null)browser.CoreWebView2.PostWebMessageAsJson(WebJson.Encode(reply));}
         private void PushState(){Post(new WebReply{type="state",ok=true,state=State()});}
@@ -113,6 +113,7 @@ namespace Testplan {
                 if(request.operation=="pause"||request.operation=="resume"){AppLicense.Ensure();if(backend==null)throw new InvalidOperationException("尚未初始化。");backend.Pause(request.operation=="pause");Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 AppLicense.Ensure();if(backend==null)throw new UnauthorizedAccessException("请先完成授权检查。");
                 if(request.operation=="clipboard.copy"){if((args.text??"").Length>300000)throw new InvalidOperationException("复制内容过长。");if(!string.IsNullOrEmpty(args.text))Clipboard.SetText(args.text);Post(new WebReply{id=request.id,ok=true,state=State()});return;}
+                if(request.operation=="ui.scale") { InterfaceScale.Factor(args.uiScale);AppLicense.SaveUiScale(args.uiScale);licenseSettings.uiScale=args.uiScale;browser.ZoomFactor=InterfaceScale.Factor(args.uiScale);Post(new WebReply{id=request.id,ok=true,state=State()});return; }
                 if(request.operation=="recipe.browse"){if(backend.Busy)throw new InvalidOperationException("运行时不能选择文件。");string chosen=null;if(args.scope=="save"){using(var dialog=new FolderBrowserDialog())if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.SelectedPath;}else{using(var dialog=new OpenFileDialog{Filter="脚本文件|*.txt;*.arm|所有文件|*.*"})if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.FileName;}Post(new WebReply{id=request.id,ok=true,path=chosen,state=State()});return;}
                 if(operationQueued||backend.Busy)throw new InvalidOperationException("当前操作仍在执行，请先停止或等待返回。");
                 // Unwind WebView2's message callback before running legacy STA code.

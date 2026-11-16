@@ -18,6 +18,7 @@ namespace Testplan {
         [DataMember] public bool savePath;
         [DataMember] public string pattern;
         [DataMember] public int runId;
+        [DataMember] public int uiScale;
         [DataMember] public int[] groupIds,pointIds;
         [DataMember] public string scope;
         [DataMember] public bool delayMilliseconds;
@@ -47,6 +48,7 @@ namespace Testplan {
     }
     [DataContract] internal sealed class WebState {
         [DataMember] public bool authorized;
+        [DataMember] public int uiScale=100;
         [DataMember] public bool busy;
         [DataMember] public bool runningRecipe,paused,pauseRequested;
         [DataMember] public int currentRunId,resultUndoCount;

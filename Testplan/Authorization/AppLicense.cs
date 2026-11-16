@@ -9,12 +9,14 @@ namespace Testplan {
     [DataContract]
     internal sealed class LicenseSettings {
         [DataMember] public string licensePath = "";
+        [DataMember] public int uiScale = 100;
         [DataMember] public string administrator = "Wuhao Studio";
         [DataMember] public string contact = "请联系管理员开通 ElecTest2026 权限";
         internal static LicenseSettings Normalize(LicenseSettings value) {
             var defaults = new LicenseSettings();
             if (value == null) return defaults;
             value.licensePath = value.licensePath ?? "";
+            value.uiScale = InterfaceScale.Normalize(value.uiScale);
             if (string.IsNullOrWhiteSpace(value.administrator)) value.administrator = defaults.administrator;
             if (string.IsNullOrWhiteSpace(value.contact)) value.contact = defaults.contact;
             return value;
@@ -69,6 +71,10 @@ namespace Testplan {
         internal static void Lock(string reason) {
             lock (Sync) { admitted = false; edition = ""; }
             Gate.Revoke(); var handler = Locked; if (handler != null) handler(reason);
+        }
+        internal static void SaveUiScale(int percent) {
+            Ensure();InterfaceScale.Factor(percent);var settings=ReadSettings();settings.uiScale=percent;
+            File.WriteAllText(ConfigPath,JsonCodec.Serialize(settings));
         }
         internal static void SavePath(string path) {
             Ensure();
