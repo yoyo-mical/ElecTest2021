@@ -25,6 +25,16 @@ namespace Testplan {
             FormClosing+=ConfirmClosing;
             FormClosed+=(s,e)=>{closed=true;stateTimer.Dispose();AppLicense.Locked-=OnLocked;if(backend!=null)backend.Dispose();AppLicense.Dispose();if(browser!=null)browser.Dispose();};
         }
+        protected override void OnShown(EventArgs e) {
+            base.OnShown(e);
+            NativeDpi.DescribeWindow(this);
+        }
+        protected override void OnDpiChanged(DpiChangedEventArgs e) {
+            base.OnDpiChanged(e);
+            // Let WinForms/WebView2 resize natively; never scale the whole page as a bitmap.
+            NativeDpi.DescribeWindow(this);
+            if(browser!=null)browser.PerformLayout();
+        }
         private bool Working {get{return operationQueued||(backend!=null&&backend.Busy);}}
         private void ConfirmClosing(object sender,FormClosingEventArgs e){
             if(closeApproved){if(Working){e.Cancel=true;closePending=true;cancelQueued=true;if(backend!=null)backend.Stop();}return;}

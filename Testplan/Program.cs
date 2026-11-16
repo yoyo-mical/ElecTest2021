@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace Testplan {
@@ -11,6 +12,7 @@ namespace Testplan {
             StartupDiagnostics.Write("Main entered; CLR=" + Environment.Version + "; x64=" + Environment.Is64BitProcess);
             AppDomain.CurrentDomain.UnhandledException += (s,e) => StartupDiagnostics.Write("Unhandled: " + e.ExceptionObject);
             try {
+                NativeDpi.Initialize();
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += (s,e) => { StartupDiagnostics.Failure(e.Exception); Application.Exit(); };
                 Application.EnableVisualStyles();
@@ -26,6 +28,41 @@ namespace Testplan {
                 StartupDiagnostics.Write("Workspace constructed; entering message loop.");
                 Application.Run(form);
             }
+        }
+    }
+    internal static class NativeDpi {
+        [DllImport("user32.dll", SetLastError=true)]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll", SetLastError=true)]
+        private static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetThreadDpiAwarenessContext();
+        [DllImport("user32.dll")]
+        private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll")]
+        private static extern bool AreDpiAwarenessContextsEqual(IntPtr first, IntPtr second);
+        internal static void Initialize() {
+            if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
+            try {
+                // Must precede all WinForms windows. A manifest may already have set this;
+                // access denied in that case is diagnostic, not a startup failure.
+                bool applied=SetProcessDpiAwarenessContext(new IntPtr(-4));
+                int error=applied?0:Marshal.GetLastWin32Error();
+                var context=GetThreadDpiAwarenessContext();
+                StartupDiagnostics.Write("DPI initialization: requested=PerMonitorV2; applied="+applied+
+                    "; win32="+error+"; effectiveAwareness="+GetAwarenessFromDpiAwarenessContext(context)+
+                    "; effectivePerMonitorV2="+AreDpiAwarenessContextsEqual(context,new IntPtr(-4)));
+            } catch(EntryPointNotFoundException) {
+                try { StartupDiagnostics.Write("DPI legacy fallback: "+SetProcessDPIAware()); }
+                catch(Exception ex) { StartupDiagnostics.Write("DPI fallback: "+ex.Message); }
+            } catch(Exception ex) { StartupDiagnostics.Write("DPI initialization: "+ex.Message); }
+        }
+        internal static void DescribeWindow(Form form) {
+            try {
+                var screen=Screen.FromHandle(form.Handle);
+                StartupDiagnostics.Write("Display: DeviceDpi="+form.DeviceDpi+"; screen="+screen.Bounds+
+                    "; workingArea="+screen.WorkingArea+"; client="+form.ClientSize);
+            } catch(Exception ex) { StartupDiagnostics.Write("Display diagnostics: "+ex.Message); }
         }
     }
     internal static class StartupDiagnostics {
