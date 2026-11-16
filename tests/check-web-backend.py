@@ -40,8 +40,8 @@ with tempfile.TemporaryDirectory(prefix='elec-web-backend-') as work:
    while select.select([master],[],[],0.2)[0]:received+=os.read(master,4096)
    white=bytes.fromhex('AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48')
    rgb=bytes.fromhex('AA 02 00 00 00 80 00 00 00 00 0F 00 12 48')
-   assert received==white+rgb+white+rgb+bytes([1,2])+b'Read\r\n',received.hex(' ')
-   print('PASS actual virtual serial bytes: pattern preset, RGB 128/0/0, Gray 255/255/255, RGB 128/0/0, manual HEX 01/02, ASCII Read+CRLF; no extra bytes')
+   presets=json.loads((root/'ui/html35/pattern-presets/manifest.json').read_text());added=b''.join(bytes.fromhex(row['command']) for row in sorted(presets,key=lambda r:r['source']) if row['status'] in ['documented','derived']);assert received==white+rgb+white+rgb+bytes([1,2])+b'Read\r\n'+added,received.hex(' ')
+   print('PASS actual virtual serial bytes: pattern preset, RGB 128/0/0, Gray 255/255/255, RGB 128/0/0, manual HEX 01/02, ASCII Read+CRLF, all 11 allowlisted additional preset byte sequences; preview-only frame sends no bytes')
   finally:os.close(master);os.close(slave)
  else:subprocess.run(command,check=True)
  assert before=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in shared.glob('*.cs')}

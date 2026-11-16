@@ -27,6 +27,8 @@ class WebBackendChecks {
             backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","Read"},{"serial.sendMode","ASCII"},{"serial.ending","crlf"}}));
             Denied(()=>backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","AA G0"},{"serial.sendMode","HEX"}})),"invalid manual HEX rejected before any bytes written");
             Check(UART.isHex,"manual ASCII does not change original device HEX mode");
+            foreach(var id in Pattern.WebPresetCommands.Keys.OrderBy(x=>x,StringComparer.Ordinal)){var preset=Request("pattern.preset");preset.args.pattern=id;backend.Execute(preset);}
+            var unsupported=Request("pattern.preset");unsupported.args.pattern="preset.frame75white";Denied(()=>backend.Execute(unsupported),"preview-only three-quarter frame cannot send invented bytes");
         } finally {UART.isOpen=false;UART.sp.Close();}
     }
     [STAThread]static void Main(string[] args){
