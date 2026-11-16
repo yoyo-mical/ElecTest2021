@@ -32,6 +32,20 @@ with sync_playwright() as p:
  # Multiline input is checked locally; malformed text never emits a serial.send request.
  q.click('#uart [data-expand]');q.fill('#send-data','AA G0');before=q.evaluate('testRequests.length');q.click('#uart [data-action=send]');q.wait_for_timeout(100);assert not q.evaluate('testRequests.slice('+str(before)+').some(m=>m.operation==="serial.send")');q.fill('#send-data','52 65\n61 64');q.click('#uart [data-action=send]');q.wait_for_timeout(60);assert q.evaluate('testRequests.at(-1).operation')=='serial.send';q.click('#uart [data-expand]')
  q.click('#code [data-expand]');q.fill('#script-param-vcom','07');q.click('#code [data-action=download]');q.wait_for_timeout(60);assert q.evaluate('testRequests.at(-1).operation')=='arm.download';assert q.evaluate('testRequests.at(-1).args.fields["arm.vcom"]')=='07';q.fill('#script-param-vcom','');before=q.evaluate('testRequests.length');q.click('#code [data-action=download]');assert q.evaluate('testRequests.length')==before;q.fill('#script-param-vcom','06');q.click('#code [data-expand]')
+ # Recipe execution must synchronize the visible script without sending arm.download first.
+ fresh='//VGL\nA 0 VGL\n//ENDVGL'
+ q.fill('#editor',fresh)
+ before=q.evaluate('testRequests.length')
+ for operation in ['recipe.run','recipe.current','recipe.step']:
+  q.fill('#editor',fresh)
+  q.evaluate('(op)=>command(op)',operation)
+  request=q.evaluate('testRequests.at(-1)')
+  assert request['operation']==operation
+  assert request['args']['fields']['arm.script']==fresh
+  assert request['args']['fields']['arm.vcom']=='06'
+ assert not q.evaluate('testRequests.slice('+str(before)+').some(m=>m.operation==="arm.download")')
+ q.evaluate("command('recipe.format')")
+ assert not any(k.startswith('arm.') for k in q.evaluate('testRequests.at(-1).args.fields'))
  # Pause is a single native operation; same button becomes resume, not a second button.
  q.evaluate('testPush({busy:true,runningRecipe:true})');q.click('#recipe-pause-toggle');q.wait_for_timeout(70);assert q.evaluate('testRequests.at(-1).operation')=='pause';assert '继续' in q.locator('#recipe-pause-toggle').inner_text();q.click('#recipe-pause-toggle');q.wait_for_timeout(70);assert q.evaluate('testRequests.at(-1).operation')=='resume';q.evaluate('testPush({busy:false,runningRecipe:false,pauseRequested:false,paused:false})')
  for theme in ['dark','warm','graphite']:

@@ -67,6 +67,15 @@ class WebBackendChecks {
             Check(SerialPayload.Parse("01 02","HEX","crlf").SequenceEqual(new byte[]{1,2}),"HEX never appends a text ending");
             Check(SerialPayload.Parse("Read","ASCII","crlf").SequenceEqual(new byte[]{82,101,97,100,13,10}),"ASCII appends exact requested CRLF");
             Denied(()=>SerialPayload.Parse("AA 5","HEX","none"),"odd HEX rejected as whole command");Denied(()=>SerialPayload.Parse("中","ASCII","none"),"nonASCII rejected instead of lossy replacement");
+            var freshScript="//VGL\nA 0 VGL\n//ENDVGL";
+            foreach(var operation in new[]{"recipe.run","recipe.current","recipe.step"}) {
+                var freshRun=Request(operation,new Dictionary<string,string>{{"arm.script",freshScript},{"arm.vgl","09"}});
+                freshRun.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="// fixture: no device command"}};
+                backend.Execute(freshRun);
+                var currentArm=(ARMCode)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(ARMCode)).GetValue(backend);
+                currentArm.codeEditControl("VGL");
+                Check(backend.Snapshot().script==freshScript&&ARMCode.textstrControl.Contains("VGL"),operation+" indexes current script without Run Code or formatting");
+            }
             Denied(()=>backend.Pause(true),"idle backend cannot pause");
             var pause=new RecipePauseController();pause.Set(true);bool observedPause=false,stopped=false;
             using(var timer=new Timer{Interval=35}){timer.Tick+=(s,e)=>{observedPause=pause.Paused;pause.Set(false);timer.Stop();};timer.Start();Check(pause.Wait(()=>stopped)&&observedPause&&!pause.Paused,"cooperative boundary pauses and resumes original execution loop");}
