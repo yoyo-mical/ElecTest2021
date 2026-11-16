@@ -54,5 +54,5 @@ for f in native.iterdir():
  if f.is_file():shutil.copy2(f,out/f.name)
 (out/'index.html').write_text(s)
 (out/'patterns.js').write_text('"use strict";\nconst patternDefinitions='+json.dumps(defs,ensure_ascii=False,separators=(',',':'))+';\n')
-(out/'SOURCE.json').write_text(json.dumps({'source':'ui/html35/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'htmlVersion':35,'htmlSourceCommit':'f04b6c1427e95640dbb71fbaa1851bb70064c2bd','runtimeScripts':scripts,'sharedUiSource':'ui/html35 + tools/native-ui','previewSimulationIncluded':False,'packagingAuthorized':False},indent=2)+'\n')
-print('Generated native desktop interface from HTML35; no public simulation runtime included; not packaged.')
+(out/'SOURCE.json').write_text(json.dumps({'source':'ui/html35/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'htmlVersion':35,'htmlSourceCommit':'f04b6c1427e95640dbb71fbaa1851bb70064c2bd','runtimeScripts':scripts,'sharedUiSource':'ui/html35 + tools/native-ui','previewSimulationIncluded':False,'packagingAuthorized':True},indent=2)+'\n')
+print('Generated native desktop interface from HTML35; no public simulation runtime included; packaging performed separately.')

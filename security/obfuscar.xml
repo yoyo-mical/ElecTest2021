@@ -15,6 +15,7 @@
     <SkipType name="Testplan.WebMeasurementGroup" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebPoint" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebState" skipMethods="true" skipFields="true" skipProperties="true" />
+    <SkipType name="Testplan.WebSerialEntry" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebReply" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.LicenseSettings" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="SharedAuthorization.Grant" skipMethods="true" skipFields="true" skipProperties="true" />

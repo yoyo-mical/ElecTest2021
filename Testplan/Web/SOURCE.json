@@ -40,5 +40,5 @@
   ],
   "sharedUiSource": "ui/html35 + tools/native-ui",
   "previewSimulationIncluded": false,
-  "packagingAuthorized": false
+  "packagingAuthorized": true
 }
