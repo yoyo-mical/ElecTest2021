@@ -107,23 +107,26 @@
   {
     "label": "255 1×1 bar",
     "source": "pictureBox13",
-    "tag": "2,45,FF,00,",
+    "tag": "1,20,FF,,",
     "status": "original",
-    "command": "AA 02 00 45 00 FF 00 00 0F 00 12 48"
+    "command": "AA 02 00 20 00 FF 0F 00 12 48",
+    "evidence": "FPGA manual pattern 32/20: odd rows black, even rows val; 7F confirmed on user hardware, FF/40 same documented rule pending hardware check."
   },
   {
     "label": "127 1×1 bar",
     "source": "preset.bar127",
-    "tag": "2,45,7F,00,",
+    "tag": "1,20,7F,,",
     "status": "documented",
-    "command": "AA 02 00 45 00 7F 00 00 0F 00 12 48"
+    "command": "AA 02 00 20 00 7F 0F 00 12 48",
+    "evidence": "FPGA manual pattern 32/20: odd rows black, even rows val; 7F confirmed on user hardware, FF/40 same documented rule pending hardware check."
   },
   {
     "label": "64 1×1 bar",
     "source": "preset.bar64",
-    "tag": "2,45,40,00,",
+    "tag": "1,20,40,,",
     "status": "documented",
-    "command": "AA 02 00 45 00 40 00 00 0F 00 12 48"
+    "command": "AA 02 00 20 00 40 0F 00 12 48",
+    "evidence": "FPGA manual pattern 32/20: odd rows black, even rows val; 7F confirmed on user hardware, FF/40 same documented rule pending hardware check."
   },
   {
     "label": "1/3黑框",

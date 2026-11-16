@@ -50,7 +50,7 @@ function applyState(next,force=false){
  $('#connect').lastChild.textContent=next.serialConnected?'关闭串口':'打开串口';$('#ca-connect').lastChild.textContent=next.meterConnected?'断开仪器':'连接仪器';
 
  $$('#ca input[name=mode]').forEach((el,i)=>{el.checked=next.fields?.['meter.mode']===['Color','FMA','JEITA'][i];});
- const lv=next.readings?.lv;$('#lv').textContent=lv||'— —';for(const el of $$('[data-reading]'))el.textContent=next.readings?.[el.dataset.reading]||'—';
+ const significant=v=>{if(v===null||v===undefined||String(v).trim()==='')return '—';const n=Number(v);if(!Number.isFinite(n))return '—';if(n===0)return '0.000';const digits=3-Math.floor(Math.log10(Math.abs(n)));return digits>=0&&digits<=12?n.toFixed(digits):n.toPrecision(4);};const lv=next.readings?.lv;$('#lv').textContent=significant(lv);for(const el of $$('[data-reading]')){const key=el.dataset.reading;el.textContent=['sx','sy'].includes(key)?significant(next.readings?.[key]):next.readings?.[key]||'—';}
  $('#run-state').textContent=next.paused?'已暂停':next.pauseRequested?'等待安全暂停点':next.busy?'正在执行':'就绪';$('#run-dot').classList.toggle('green',next.busy);
  const connection=$('.top-right>.row');if(connection){connection.replaceChildren();const dot=document.createElement('i');dot.className='dot'+(next.serialConnected||next.meterConnected?' green':'');connection.append(dot,document.createTextNode(next.serialConnected||next.meterConnected?'设备已连接':'等待设备连接'));}$('#effective-size').textContent=innerWidth+' × '+innerHeight+' · 界面 '+(next.uiScale||100)+'%';
  $('#progress').textContent=(next.currentLine+1)+' / '+(next.recipe??'').split('\n').length+' 行';

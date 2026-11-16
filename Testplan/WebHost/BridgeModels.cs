@@ -38,7 +38,8 @@ namespace Testplan {
         [DataMember] public double y;
     }
     [DataContract] internal sealed class WebMeasurementGroup {
-        [DataMember] public int runId;
+        [DataMember] public int runId,displayNumber,batch;
+        [DataMember] public bool completed;
         [DataMember] public string testKey,title,metric,unit,axisX;
         [DataMember] public bool hex;
         [DataMember] public int decimals=4;

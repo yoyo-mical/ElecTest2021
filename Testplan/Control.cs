@@ -461,7 +461,15 @@ namespace Testplan
         private uint uinttime;
         public static int runStat = 0;
         private string reset = "AA 97 0F 00 12 48";
-        private void controlCodeRun(string str)
+        internal static Action<string> WebMeasurementStarting,WebMeasurementFinished;
+        private void controlCodeRun(string str) {
+            string test=str.Trim();bool measurement=new[]{"VCOM","VGH","VGL","CKV","CKH","Gamma","Lv","Flicker"}.Contains(test);
+            if(!measurement&&new[]{"Save","Read","DownLoad","Pattern","Position"}.Contains(test)&&WebMeasurementFinished!=null)WebMeasurementFinished(test);
+            if(measurement&&WebMeasurementStarting!=null)WebMeasurementStarting(test);
+            try { controlCodeRunCore(str); }
+            finally { if(measurement&&WebMeasurementFinished!=null)WebMeasurementFinished(test); }
+        }
+        private void controlCodeRunCore(string str)
         {
             if (!AppLicense.AllowOperation()) return;
             if (!WebCheckpoint()) return;

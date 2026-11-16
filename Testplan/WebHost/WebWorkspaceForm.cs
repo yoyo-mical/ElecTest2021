@@ -107,6 +107,19 @@ namespace Testplan {
         private void Post(WebReply reply){if(!closed&&ready&&browser!=null&&browser.CoreWebView2!=null)browser.CoreWebView2.PostWebMessageAsJson(WebJson.Encode(reply));}
         private void PushState(){Post(new WebReply{type="state",ok=true,state=State()});}
         private void OnLocked(string reason){authorized=false;lastError=reason;if(backend!=null)backend.Stop();if(InvokeRequired){BeginInvoke(new Action(PushState));}else PushState();}
+        private bool resultExportOpen;
+        private Task SaveResultSnapshot(string csv){
+            if(resultExportOpen)throw new InvalidOperationException("已有导出窗口，请先完成该次导出。");
+            resultExportOpen=true;var completion=new TaskCompletionSource<bool>();
+            // This STA owns only the dialog and immutable snapshot, never controls or devices.
+            var worker=new System.Threading.Thread(()=>{
+                try {using(var dialog=new SaveFileDialog{Filter="CSV files (*.csv)|*.csv",FileName="ElecTest2026-results.csv",DefaultExt="csv",AddExtension=true}){
+                    if(dialog.ShowDialog()==DialogResult.OK)File.WriteAllText(dialog.FileName,csv,new System.Text.UTF8Encoding(true));
+                }completion.SetResult(true);}catch(Exception ex){completion.SetException(ex);}
+            });worker.IsBackground=true;worker.SetApartmentState(System.Threading.ApartmentState.STA);worker.Start();
+            return FinishExport(completion.Task);
+        }
+        private async Task FinishExport(Task task){try{await task;}finally{resultExportOpen=false;}}
         private async void OnMessage(object sender,CoreWebView2WebMessageReceivedEventArgs e){
             if(e.Source!=AppUrl||closed)return;
             ready=true;
@@ -125,6 +138,11 @@ namespace Testplan {
                 if(request.operation=="clipboard.copy"){if((args.text??"").Length>300000)throw new InvalidOperationException("复制内容过长。");if(!string.IsNullOrEmpty(args.text))Clipboard.SetText(args.text);Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 if(request.operation=="ui.scale") { InterfaceScale.Factor(args.uiScale);AppLicense.SaveUiScale(args.uiScale);licenseSettings.uiScale=args.uiScale;browser.ZoomFactor=InterfaceScale.Factor(args.uiScale);Post(new WebReply{id=request.id,ok=true,state=State()});return; }
                 if(request.operation=="recipe.browse"){if(backend.Busy)throw new InvalidOperationException("运行时不能选择文件。");string chosen=null;if(args.scope=="save"){using(var dialog=new FolderBrowserDialog())if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.SelectedPath;}else{using(var dialog=new OpenFileDialog{Filter="脚本文件|*.txt;*.arm|所有文件|*.*"})if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.FileName;}Post(new WebReply{id=request.id,ok=true,path=chosen,state=State()});return;}
+                if(request.operation=="results.export"){
+                    var csv=backend.ExportSnapshot(args);if(string.IsNullOrEmpty(csv))throw new InvalidOperationException("没有可导出的已结束测量数据。");
+                    await SaveResultSnapshot(csv);Post(new WebReply{id=request.id,ok=true,state=State()});return;
+                }
+                if(WorkspaceBackend.ResultEdit(request.operation)){Post(backend.Execute(request));return;}
                 if(operationQueued||backend.Busy)throw new InvalidOperationException("当前操作仍在执行，请先停止或等待返回。");
                 // Unwind WebView2's message callback before running legacy STA code.
                 // DoEvents in the original flow can then deliver later stop messages.

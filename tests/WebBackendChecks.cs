@@ -28,6 +28,7 @@ class WebBackendChecks {
             Denied(()=>backend.Execute(Request("serial.send",new Dictionary<string,string>{{"serial.send","AA G0"},{"serial.sendMode","HEX"}})),"invalid manual HEX rejected before any bytes written");
             Check(UART.isHex,"manual ASCII does not change original device HEX mode");
             foreach(var id in Pattern.WebPresetCommands.Keys.OrderBy(x=>x,StringComparer.Ordinal)){var preset=Request("pattern.preset");preset.args.pattern=id;backend.Execute(preset);}
+            var bar255=Request("pattern.select");bar255.args.pattern="pictureBox13";backend.Execute(bar255);
             var unsupported=Request("pattern.preset");unsupported.args.pattern="preset.frame75white";Denied(()=>backend.Execute(unsupported),"preview-only three-quarter frame cannot send invented bytes");
         } finally {UART.isOpen=false;UART.sp.Close();}
     }
@@ -91,6 +92,41 @@ class WebBackendChecks {
                 var value=int.Parse(parameter,System.Globalization.NumberStyles.HexNumber).ToString("X2");
                 Check("AA01"+ARMCode.textstrControl.Replace(module,"02"+value)+"0F001248"==compiled,module+" recipe bytes match Run Code with blank lines and comments");
             }
+            // Format brush removes only blank lines; live execution never needs it first.
+            backend.Execute(Request("set",new Dictionary<string,string>{{"arm.script","\n//VGH\n  \nA 0 VGH\n\t\n//ENDVGH\n"}}));
+            backend.Execute(Request("arm.format"));Check(!backend.Snapshot().script.Split('\n').Any(l=>string.IsNullOrWhiteSpace(l))&&backend.Snapshot().script.Contains("A 0 VGH"),"format brush removes blank rows while preserving instruction separators");
+            backend.BeginMeasurement("VCOM");DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"C5","-20");backend.EndMeasurement("VCOM");
+            var vcomId=backend.Snapshot().currentRunId;
+            backend.BeginMeasurement("Flicker");DataChart.CurrentTest="Flicker";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"26","-52");DataChart.fs.intstrstrEdit(0,"27","-53");
+            var flicker=backend.Snapshot().groups.Last();Check(flicker.runId!=vcomId&&flicker.testKey=="Flicker"&&!flicker.hex&&flicker.points[0].index==1&&flicker.points[0].x=="1"&&flicker.points.Count==2,"Flicker is a separate named sequence group after VCOM");
+            Check(backend.Snapshot().groups.Single(g=>g.runId==vcomId).points.Count==1,"Flicker cannot append to previous VCOM group");
+            backend.BeginMeasurement("VCOM");DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);
+            for(int i=0;i<25;i++)DataChart.fs.intstrstrEdit(0,(0xC5+i).ToString("X2"),(-20-i).ToString());backend.EndMeasurement("VCOM");
+            backend.BeginMeasurement("Flicker");DataChart.CurrentTest="Flicker";DataChart.fs.intEdit(0);
+            for(int i=0;i<15;i++)DataChart.fs.intstrstrEdit(0,(26+i).ToString(),(-52-i).ToString());
+            var actualPair=backend.Snapshot().groups.Skip(backend.Snapshot().groups.Count-2).ToArray();
+            Check(actualPair[0].testKey=="VCOM"&&actualPair[0].points.Count==25&&actualPair[0].points.Last().x=="DD"&&actualPair[1].testKey=="Flicker"&&actualPair[1].points.Count==15&&actualPair[1].points.First().x=="1"&&actualPair[1].points.Last().x=="15","25-point VCOM and 15-point Flicker retain separate names, axes, counts and groups");
+            var originalStarting=Testplan.Control.WebMeasurementStarting;
+            Testplan.Control.WebMeasurementStarting=test=>{
+                // Enter through real Execute busy state; stop before any hardware API.
+                DataChart.CurrentTest="Flicker";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"1","-53");flicker=backend.Snapshot().groups.Last();
+                var export=backend.ExportSnapshot(new WebArguments{scope="all"});Check(export.Contains("VCOM")&&!export.Split('\n').Any(l=>l.StartsWith(flicker.displayNumber+",\"Flicker\"")),"busy export snapshot includes ended groups and excludes active Flicker");
+                Denied(()=>backend.ExportSnapshot(new WebArguments{runId=flicker.runId}),"active current group export is rejected during acquisition");
+                var activeDelete=Request("results.deleteGroups");activeDelete.args.groupIds=new[]{flicker.runId};Denied(()=>backend.Execute(activeDelete),"busy deletion rejects active measurement group");
+                var finishedDelete=Request("results.deleteGroups");finishedDelete.args.groupIds=new[]{vcomId};backend.Execute(finishedDelete);Check(backend.Busy&&backend.Snapshot().groups.All(g=>g.runId!=vcomId),"delete ended group while busy preserves running state");
+                backend.Execute(Request("results.undo"));Check(backend.Busy&&backend.Snapshot().groups.Any(g=>g.runId==vcomId),"busy undo restores ended group without changing execution state");
+                Check(export.Contains("-20")&&!export.Split('\n').Any(l=>l.StartsWith(flicker.displayNumber+",\"Flicker\"")),"export is a detached snapshot without active group samples");
+                throw new InvalidOperationException("fixture boundary complete");
+            };
+            try {var busyRun=Request("recipe.run");busyRun.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="Flicker"}};
+                try{backend.Execute(busyRun);throw new Exception("fixture did not execute");}catch(InvalidOperationException ex){if(ex.Message!="fixture boundary complete")throw;}
+            } finally {Testplan.Control.WebMeasurementStarting=originalStarting;}
+            backend.BeginMeasurement("VGH");DataChart.CurrentTest="VGH";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"00","1.23456789");backend.EndMeasurement("VGH");
+            var clearAll=Request("results.deleteGroups");clearAll.args.groupIds=backend.Snapshot().groups.Select(g=>g.runId).ToArray();backend.Execute(clearAll);
+            backend.BeginMeasurement("VCOM");DataChart.CurrentTest="VCOM";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"C5","-22");backend.EndMeasurement("VCOM");
+            var restarted=backend.Snapshot().groups.Single();Check(restarted.displayNumber==1&&restarted.runId>flicker.runId,"clear-all resets visible group number without reusing internal ID");
+            backend.Execute(Request("results.undo"));Check(backend.Snapshot().groups.Any(g=>g.runId==flicker.runId)&&backend.Snapshot().groups.Any(g=>g.runId==restarted.runId),"undo after new batch does not collide with new measurement identity");
+            var blockCsv=backend.ExportSnapshot(new WebArguments{scope="blocks"});Check(blockCsv.Contains("批次")&&blockCsv.Contains("VCOM")&&blockCsv.Contains("Flicker"),"side-by-side export retains independent per-group title and metadata");
             var msAdd=Request("recipe.add",new Dictionary<string,string>{{"recipe.item","Delay"},{"recipe.delay","100"}});msAdd.args.delayMilliseconds=true;backend.Execute(msAdd);Check(backend.Snapshot().recipe.Contains("DelayMs 100"),"new millisecond Delay preserves explicit syntax and legacy Delay seconds");
             UART.WebJournalSummary=true;for(int i=0;i<10000;i++)UART.WebJournal("TX",new byte[32]);Check(UART.WebJournalSnapshot().Count<=1000&&UART.WebJournalSnapshot().Sum(e=>e.bytes.Length)==0,"long recipe journal remains bounded and stores summaries without payload");UART.WebJournalSummary=false;for(int i=0;i<400;i++)UART.WebJournal("RX",new byte[4096]);Check(UART.WebJournalSnapshot().Sum(e=>e.bytes.Length)<=1048576&&UART.WebJournalForUi().Sum(e=>e.bytes.Length)<=65536,"recent journal payload and UI transfer budgets are enforced");
             var journalCount=UART.WebJournalSnapshot().Last().id;UART.WebJournalMode="off";UART.WebJournal("TX",new byte[5]);Check(UART.WebJournalSnapshot().Last().id==journalCount,"paused journal does not capture communication events");UART.WebJournalMode="detail";

@@ -13,3 +13,18 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 .topbar .top-right>label{color:#d8e4f7}.topbar .top-right>label select{color:var(--theme-text)}#chart:not(.expanded) .result-single-group{flex:0 1 120px}#chart:not(.expanded) #chart-project{display:none}#chart:not(.expanded) .chart-tabs{flex-wrap:nowrap;overflow:visible}#chart:not(.expanded) #result-single-group{min-width:75px;font-size:10px}.chart .chart-tabs .result-single-group{margin-left:auto}#chart .panel-header .badge{display:none}
 
 .interface-scale-label select{width:76px;height:28px;font-size:11px}.top-right .interface-scale-label{gap:4px}#interface-scale:disabled{opacity:.65}@media(max-width:1550px){.topbar .project,.topbar .top-divider,.brand span{display:none}.topbar{gap:8px;padding-left:14px;padding-right:14px}.top-right{gap:6px}}
+/* Reviewed r12 layout: preserve native DPI and existing panel splitters. */
+#code:not(.expanded) [data-action=format]{display:inline-flex!important}
+#uart.expanded .receive-title-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;flex-wrap:nowrap}
+#uart.expanded .receive-title-tools .section-label{white-space:nowrap;flex-shrink:0}
+#uart.expanded .serial-receive-toolbar{display:flex;margin:0;gap:5px;flex-wrap:nowrap;min-width:0}
+#uart.expanded .serial-receive-toolbar .spacer{display:none}
+#uart .serial-log{overflow:auto;overflow-anchor:none}
+#uart .panel-header{gap:4px}#uart .panel-header>small{display:none}#uart .panel-header h2{flex:0 0 auto;font-size:12px}#uart .panel-actions{gap:4px;min-width:0;margin-left:auto}#uart .panel-header .state-pill{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;flex-shrink:0;font-size:10px}#uart .panel-actions .icon{width:25px;min-width:25px;padding:3px}#uart.expanded .panel-header h2{font-size:14px}
+.pattern-gray-back{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;grid-column:1/-1}.pattern-gray-back .pattern-value-group{min-width:0;padding:6px}.pattern-gray-back .pattern-gray-fields{display:flex;gap:4px;min-width:0}.pattern-gray-back label{min-width:0;flex:1}.pattern-gray-back input{width:100%;min-width:0;padding:4px}.pattern-gray-back button{padding:4px;min-width:30px;font-size:10px}#pattern-apply-status,.pattern-bottom{display:none!important}
+#recipe .recipe-command-area{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}#recipe .recipe-edit-toolbar,#recipe .recipe-run-controls{flex:0 0 auto}#recipe .recipe-delete-separated{margin-left:auto!important;flex-shrink:0;min-width:32px}#recipe .recipe-command-area .recipe-toolbar{width:auto}
+:root[data-theme=dark] #raw-recipe,:root[data-theme=dark] #raw-recipe *{color:var(--theme-text)!important;caret-color:var(--theme-text)!important} :root[data-theme=dark] #raw-recipe{background:var(--theme-surface)!important}:root[data-theme=dark] #raw-recipe ::selection,:root[data-theme=dark] #raw-recipe::selection{background:#38577f;color:#fff}
+.measurement-scroll td.copy-selected{background:var(--theme-tint)!important;box-shadow:inset 0 0 0 1px var(--chart-line);color:var(--theme-text)!important}
+.result-minimum{color:var(--theme-text);font:11px Consolas,monospace;padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+/* At high font scale a second compact header row is preferable to clipping COM names. */
+#uart .panel-header{height:auto;min-height:40px;flex-wrap:wrap;row-gap:4px;padding-top:6px;padding-bottom:6px}#uart .panel-header .panel-actions{flex:0 0 auto;max-width:100%}#uart.expanded .panel-header{flex-wrap:nowrap}

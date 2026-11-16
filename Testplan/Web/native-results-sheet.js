@@ -17,7 +17,7 @@
   legacy.innerHTML='<div class="measurement-toolbar"><span>全部测量组 · 参数码值 / 测量值</span><button type="button" id="sheet-export-all">导出全部 CSV</button><button type="button" id="sheet-clear-records">删除全部组</button></div><p class="measurement-note">沿用原版码值／测量值成对列；不同测试组并排保存。所有数值为原始测量值。</p><div class="measurement-scroll"><table id="measurement-all-table"><thead></thead><tbody></tbody></table><p id="measurement-all-empty" hidden>暂无保存记录，新一轮采样将重新记录。</p></div><p class="measurement-note" id="measurement-all-status" role="status"></p>';
   function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);return e;}
   function value(group,point){return point.y.toFixed(group.decimals);}
-  function groupTitle(group){return '第'+group.runId+'组 · '+group.title+'';}
+  function groupTitle(group){return groupLabel(group)+' · '+group.title;}
   function renderCurrent(){
     const table=document.getElementById('measurement-table');const head=element('tr');
     ['序号',current.axisX,current.metric+' / '+current.unit,'标记'].forEach(x=>head.append(element('th',x)));
@@ -30,7 +30,7 @@
     });
     document.getElementById('measurement-summary').textContent=current.title+' · '+current.points.length+' 点';
     document.getElementById('measurement-empty').hidden=!!current.points.length;
-    document.getElementById('measurement-export').disabled=!current.points.length;
+    document.getElementById('measurement-export').disabled=!current.points.length||(!!state?.busy&&current.completed===false);
   }
   function renderAll(){
     const table=document.getElementById('measurement-all-table');const groups=retainedGroups();const first=element('tr'),second=element('tr');
@@ -45,7 +45,7 @@
     }
     document.getElementById('measurement-all-empty').hidden=!!groups.length;
     document.getElementById('sheet-export-all').disabled=!groups.length;
-    document.getElementById('sheet-clear-records').disabled=!groups.length;
+    document.getElementById('sheet-clear-records').disabled=!groups.some(g=>edits.canEdit(g.runId));document.getElementById('sheet-clear-records').textContent=state?.busy?'删除已结束组':'删除全部组';
     document.getElementById('measurement-all-status').textContent=groups.length+' 组 · '+count+' 行；删除会同步到曲线和导出，可撤销。';
     window.dispatchEvent(new Event('electest:sheet-groups'));
   }
@@ -73,13 +73,13 @@
   function download(scope){native('results.export',{scope,runId:api.snapshot().runId}).catch(e=>notify(e.message));}
   document.getElementById('measurement-export').onclick=()=>download('current');
   document.getElementById('sheet-export-all').onclick=()=>download('all');
-  document.getElementById('sheet-clear-records').onclick=()=>{if(!edits.canEdit())return;const ids=retainedGroups().map(g=>g.runId);if(!ids.length||!window.confirm('删除全部 '+ids.length+' 组测量结果？曲线和导出同步更新，可撤销。'))return;edits.deleteGroups(ids);};
+  document.getElementById('sheet-clear-records').onclick=()=>{if(!edits.canEdit())return;const ids=retainedGroups().filter(g=>edits.canEdit(g.runId)).map(g=>g.runId);if(!ids.length||!window.confirm('删除全部 '+ids.length+' 组测量结果？曲线和导出同步更新，可撤销。'))return;edits.deleteGroups(ids);};
   window.addEventListener('electest:measurements',e=>update(e.detail));
   window.addEventListener('electest:measurement-view',e=>{current=e.detail;renderCurrent();renderAll();});
   window.addEventListener('electest:measurements-cleared',()=>{records.clear();renderAll();});
   window.ElecMeasurementSheet=Object.freeze({toCsv,groupSnapshot:id=>{const raw=state?.allGroups?.find(g=>g.runId===Number(id));return raw?structuredClone(raw):null;},groups:()=>structuredClone(retainedGroups())});
   new ResizeObserver(()=>{const row=document.querySelector('#measurement-all-table thead tr');if(row&&row.offsetHeight)legacy.style.setProperty('--group-header-height',row.offsetHeight+'px');}).observe(document.getElementById('measurement-all-table'));
-  new MutationObserver(()=>{document.getElementById('sheet-clear-records').disabled=!edits.canEdit()||!retainedGroups().length;}).observe(document.getElementById('run-state'),{childList:true,subtree:true,characterData:true});
-  window.addEventListener('electest:measurements',()=>{document.getElementById('sheet-clear-records').disabled=!edits.canEdit()||!retainedGroups().length;});
+  new MutationObserver(()=>{document.getElementById('sheet-clear-records').disabled=!retainedGroups().some(g=>edits.canEdit(g.runId));}).observe(document.getElementById('run-state'),{childList:true,subtree:true,characterData:true});
+  window.addEventListener('electest:measurements',()=>{document.getElementById('sheet-clear-records').disabled=!retainedGroups().some(g=>edits.canEdit(g.runId));});
   update(current);
 })();

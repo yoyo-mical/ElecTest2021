@@ -771,7 +771,7 @@
             this.pictureBox13.SizeMode = System.Windows.Forms.PictureBoxSizeMode.AutoSize;
             this.pictureBox13.TabIndex = 0;
             this.pictureBox13.TabStop = false;
-            this.pictureBox13.Tag = "2,45,FF,00,";
+            this.pictureBox13.Tag = "1,20,FF,,";
             this.pictureBox13.Click += new System.EventHandler(this.pictureBox1_Click_1);
             this.pictureBox13.MouseEnter += new System.EventHandler(this.pictureBox1_MouseEnter_1);
             this.pictureBox13.MouseLeave += new System.EventHandler(this.pictureBox1_MouseLeave_1);
