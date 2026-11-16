@@ -100,21 +100,9 @@ namespace Testplan
 
         public void codeEditControl(string codemark)
         {
-            string star = "//" + codemark;
-            string end = "//END" + codemark;
-            string repcode = " " + codemark;
-            textBuilderControl.Clear();
-            textstrControl = "";
-            for (int i = codeMarkDic[star] + 1; i <= codeMarkDic[end]; i++)
-            {
-                str = richTextBox1.Lines[i].Trim();
-                str = " " + str;
-                str = Regex.Replace(str, @"\s+", " ");
-                str = Regex.Replace(str, @" //\w+", "");
-                str = Regex.Replace(str, @repcode, codemark);
-                textBuilderControl.Append(Regex.Replace(str, @"\s", "0"));
-                textstrControl = textBuilderControl.ToString();
-            }
+            // Use the same comment/blank-line rules as Run Code, not the legacy
+            // whitespace-to-zero pass over every line (including empty lines).
+            textstrControl = WebCompileModuleTemplate(codemark);
 
         }
 

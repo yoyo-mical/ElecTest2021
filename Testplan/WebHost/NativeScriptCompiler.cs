@@ -9,6 +9,26 @@ namespace Testplan {
             codeMarkDic.Clear();string open=null;var seen=new HashSet<string>();
             for(int i=0;i<richTextBox1.Lines.Length;i++){var m=Regex.Match(richTextBox1.Lines[i].Trim(),@"^//(END)?(VGH|VGL|VCOM|CKV|CKH|EQ)$",RegexOptions.IgnoreCase);if(!m.Success)continue;var name=m.Groups[2].Value.ToUpperInvariant();var marker="//"+(m.Groups[1].Success?"END":"")+name;if(!m.Groups[1].Success){if(open!=null||!seen.Add(name))throw new InvalidOperationException("模块重复或嵌套："+name);open=name;}else{if(open!=name)throw new InvalidOperationException("模块结束标记不匹配："+name);open=null;}codeMarkDic.Add(marker,i);}if(open!=null)throw new InvalidOperationException(open+" 缺少结束标记。");
         }
+        internal string WebCompileModuleTemplate(string name){
+            name=(name??"").ToUpperInvariant();WebPrepareModuleIndex();
+            int start,end;if(!codeMarkDic.TryGetValue("//"+name,out start)||!codeMarkDic.TryGetValue("//END"+name,out end))throw new InvalidOperationException("脚本缺少模块："+name);
+            // Preserve line numbers while removing block comments, including multiline ones.
+            var source=Regex.Replace(richTextBox1.Text,@"/\*[\s\S]*?\*/",m=>new string('\n',m.Value.Count(c=>c=='\n')));
+            if(source.Contains("/*")||source.Contains("*/"))throw new InvalidOperationException("块注释不完整。");
+            var lines=source.Split('\n');var output=new System.Text.StringBuilder();
+            var parameters=new Dictionary<string,int>{{"VGH",(int)numericUpDown1.Value},{"VGL",(int)numericUpDown2.Value},{"VCOM",(int)numericUpDown3.Value},{"CKV",(int)numericUpDown4.Value},{"CKH",(int)numericUpDown5.Value},{"EQ",(int)numericUpDown6.Value}};
+            for(int i=start+1;i<end;i++){
+                var raw=Regex.Replace(lines[i],@"//.*$","").Trim();if(raw.Length==0)continue;
+                raw=" "+Regex.Replace(raw,@"\s+"," ");
+                raw=Regex.Replace(raw,@" (VGH|VGL|VCOM|CKV|CKH|EQ)\b",m=>m.Groups[1].Value.ToUpperInvariant()==name?name:"02"+parameters[m.Groups[1].Value.ToUpperInvariant()].ToString("X2"),RegexOptions.IgnoreCase);
+                var hex=Regex.Replace(raw,@"\s","0").ToUpperInvariant();var check=hex.Replace(name,"0200");
+                if(check.Length%2!=0||!Regex.IsMatch(check,@"\A[0-9A-F]+\z"))throw new InvalidOperationException(name+" 模块第 "+(i+1)+" 行不是完整HEX字节。");
+                output.Append(hex);
+            }
+            if(output.Length==0)throw new InvalidOperationException(name+" 模块无有效指令。");
+            if(output.Length>199988)throw new InvalidOperationException("模块脚本过长。");
+            return output.ToString();
+        }
         internal string WebCompileScript(){
             if(richTextBox1.Text.Length>100000)throw new InvalidOperationException("脚本最多100000字符。");WebPrepareModuleIndex();var parameters=new Dictionary<string,int>{{"VGH",(int)numericUpDown1.Value},{"VGL",(int)numericUpDown2.Value},{"VCOM",(int)numericUpDown3.Value},{"CKV",(int)numericUpDown4.Value},{"CKH",(int)numericUpDown5.Value},{"EQ",(int)numericUpDown6.Value}};
             var source=Regex.Replace(richTextBox1.Text,@"/\*[\s\S]*?\*/","");if(source.Contains("/*")||source.Contains("*/"))throw new InvalidOperationException("块注释不完整。");var output=new System.Text.StringBuilder();int line=0;foreach(var original in source.Split('\n')){line++;var raw=Regex.Replace(original,@"//.*$","").Trim();if(raw.Length==0)continue;raw=" "+Regex.Replace(raw,@"\s+"," ");raw=Regex.Replace(raw,@" (VGH|VGL|VCOM|CKV|CKH|EQ)\b",m=>"02"+parameters[m.Groups[1].Value.ToUpperInvariant()].ToString("X2"),RegexOptions.IgnoreCase);var hex=Regex.Replace(raw,@"\s","0").ToUpperInvariant();if(hex.Length%2!=0||!Regex.IsMatch(hex,@"\A[0-9A-F]+\z"))throw new InvalidOperationException("第 "+line+" 行不是完整HEX字节。");output.Append(hex);}if(output.Length==0)throw new InvalidOperationException("脚本无有效指令。");if(output.Length>199988)throw new InvalidOperationException("脚本过长。");return "AA01"+output+"0F001248";
