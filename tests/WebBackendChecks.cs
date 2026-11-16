@@ -62,7 +62,7 @@ class WebBackendChecks {
             DataChart.CurrentTest="Delay";Check(backend.Snapshot().test=="Gamma","nonmeasurement recipe commands do not relabel previous curve");
             Check(WebJson.Decode<WebReply>(WebJson.Encode(new WebReply{state=archived})).state.groups[0].unit=="dB","group contract preserves real unit after serialization");
             var serial=(UART)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(UART)).GetValue(backend);
-            serial.WebReceive(new byte[]{65,13,10,255});Check(backend.Snapshot().serialRxHex=="41 0D 0A FF","raw RX retains exact bytes independent of display format");
+            serial.WebReceive(new byte[]{65,13,10,255});var journalJson=WebJson.Encode(new WebReply{state=backend.Snapshot()});Check(journalJson.Contains("\"serialJournal\"")&&journalJson.Contains("\"kind\":\"RX\"")&&journalJson.Contains("\"bytes\":[65,13,10,255]"),"journal JSON field names and byte array survive native serialization");Check(backend.Snapshot().serialRxHex=="41 0D 0A FF","raw RX retains exact bytes independent of display format");
             backend.Execute(Request("set",new Dictionary<string,string>{{"serial.send","keep me"}}));var cleared=backend.Execute(Request("serial.clear")).state;Check(cleared.serialRxTotal==0&&cleared.serialRxHex==""&&cleared.fields["serial.send"]=="keep me","clearing RX preserves manual transmit input");
             Check(SerialPayload.Parse("01 02","HEX","crlf").SequenceEqual(new byte[]{1,2}),"HEX never appends a text ending");
             Check(SerialPayload.Parse("Read","ASCII","crlf").SequenceEqual(new byte[]{82,101,97,100,13,10}),"ASCII appends exact requested CRLF");
