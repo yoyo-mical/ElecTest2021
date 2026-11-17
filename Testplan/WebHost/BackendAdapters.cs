@@ -35,7 +35,7 @@ namespace Testplan {
         }
     }
     public partial class UART {
-        internal void WebDetach(){sp.DataReceived-=sp_DataReceived;}
+        internal void WebDetach(){sp.DataReceived-=sp_DataReceived;webBootInfo.Dispose();}
         internal void WebInitialize(){UART_Load(this,EventArgs.Empty);WebScan();var handle=Handle;}
         internal void WebScan(){if(sp.IsOpen)throw new InvalidOperationException("请先关闭串口再刷新端口列表。");cbxComPort.Items.Clear();cbxComPort.Items.AddRange(System.IO.Ports.SerialPort.GetPortNames().OrderBy(x=>x).ToArray());if(cbxComPort.Items.Count>0)cbxComPort.SelectedIndex=0;}
         internal void WebRead(WebState state){state.serialConnected=sp.IsOpen;state.serialState=connectionState.Text;state.serialLog="";WebReadRx(state);WebFields.Read(state,"serial.port",cbxComPort);WebFields.Read(state,"serial.baud",cbxBaudRate);WebFields.Read(state,"serial.bits",cbxDataBits);WebFields.Read(state,"serial.stop",cbxStopBits);WebFields.Read(state,"serial.parity",cbxParity);state.fields["serial.send"]=tbxSendData.Text;state.fields["serial.hex"]=rbnSendHex.Checked.ToString().ToLowerInvariant();}

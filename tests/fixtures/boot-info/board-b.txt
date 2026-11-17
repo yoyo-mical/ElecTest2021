@@ -1,0 +1,93 @@
+\x00
+###### Enter: Board_Init() (board_conf.c)
+====== Function: Board initialization
+====== UART configuration done!
+====== [    0.000] timer tick start...
+SystemCoreClock = 120000000Hz
+====== TCON board I2C interface configuration done!
+====== On board LED driver I2C configuration done!
+DSENSOR_I2C_ADDR = 0x46
+====== I2C for AD7994 configuration is ready.
+====== MSE initialization fail.
+*#*#Clear PG log#*#*
+###### Enter: vFunc_ICPwrOnSeq()
+====== AddrDev = A2, AddrReg = 01, Data = 4D
+======Read OK! AddrDev: A2, AddrReg: 01, RdData: 4D
+======Check OK!
+LCMPower_ON...
+Power on ok
+*#*#get ver START#*#*
+*#*#get ver FINISH#*#*
+*#*#ver 0x7A1CB604#*#*
+*#*#GPU get ver ok#*#*
+*#*#PG mode#*#*
+*#*#UPDATE DP CON#*#*
+*#*#UseFixedAnalogDPTX#*#*
+*#*#SetColorDPTX#*#*
+GPU Setting on OK!
+SD CARD mode START!
+SD CARD mode START2!
+//-------------------------
+// CODE VERSION: TE291XVKS01-00_V1P0
+//-------------------------
+Test mode is ET1_V1P0.
+Picture loading finish;Load_Flag = 0xFF
+Picture loading finish;Load_Flag = 0xFF
+*#*#ReadEDID#*#*
+*#*#ReadEDIDDPTX 0x0000#*#*
+fp0=59 HZ
+*#*#UPDATE TIMMING#*#*
+*#*#UpdateVideoTiming 0x0000#*#*
+*#*#PLL RECON#*#*
+*#*#UPDATE frame#*#*
+*#*#PCLK = 303710000#*#*
+*#*#HACT = 0x0B40(2880)#*#*
+*#*#VACT = 0x0654(1620)#*#*
+*#*#HSW  = 0x0014(0020)#*#*
+*#*#VSW  = 0x0002(0002)#*#*
+*#*#HFP  = 0x0072(0114)#*#*
+*#*#VFP  = 0x0016(0022)#*#*
+*#*#HBP  = 0x001C(0028)#*#*
+*#*#VBP  = 0x0014(0020)#*#*
+Current fp=59 HZ
+*#*#LinkTrainingDPTX#*#*
+*#*#GetStatusDPTX#*#*
+*#*#SignalEnableDPTX#*#*
+===== LCM initial time elapsed: 2.670(second)
+*#*#SYSTEM OK#*#*
+OTP_TIMES is 0
+###### [    3.341] Enter: vFunc_ICInit()
+--- CurData = 0x011E, High=0x01, Low=0x1E
+--- 新指令组：Page=0x1E
+--- CurData = 0x0210, High=0x02, Low=0x10
+--- 当前组Data=0x10（累计1字节）
+--- 执行上一组SPI写：Page=0x1E, Addr=0x00, DataLen=1
+--- CurData = 0x0102, High=0x01, Low=0x02
+--- 新指令组：Page=0x02
+--- CurData = 0x0214, High=0x02, Low=0x14
+--- 当前组Data=0x14（累计1字节）
+--- CurData = 0x0103, High=0x01, Low=0x03
+--- 新指令组：Page=0x03
+--- CurData = 0x0201, High=0x02, Low=0x01
+--- CurData = 0x0F00, High=0x0F, Low=0x00
+--- 结束标识：处理最后一组数据
+--- 执行最后一组SPI写：Page=0x03, Addr=0x00, DataLen=1
+###### [    3.341] Exit: vFunc_ICInit(), 状态：成功
+---INFO from main()(main.c): For non-otp panel, set VCOM manually!
+---INFO: Read vcom = 0x0000
+---LCD_PWM(): PWM_DUTY=527
+*#*#UPDATE TIMMING#*#*
+*#*#UpdateVideoTiming 0x0000#*#*
+*#*#UPDATE frame#*#*
+*#*#PCLK = 303710000#*#*
+*#*#HACT = 0x0B40(2880)#*#*
+*#*#VACT = 0x0654(1620)#*#*
+*#*#HSW  = 0x0014(0020)#*#*
+*#*#VSW  = 0x0002(0002)#*#*
+*#*#HFP  = 0x0072(0114)#*#*
+*#*#VFP  = 0x0016(0022)#*#*
+*#*#HBP  = 0x001C(0028)#*#*
+*#*#VBP  = 0x0014(0020)#*#*
+Current fp=59 HZ
+SD Card TEST_MODE
+*#*#GPU_ConstructPure#*#*

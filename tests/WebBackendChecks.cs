@@ -65,6 +65,15 @@ class WebBackendChecks {
             var serial=(UART)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(UART)).GetValue(backend);
             serial.WebReceive(new byte[]{65,13,10,255});var journalJson=WebJson.Encode(new WebReply{state=backend.Snapshot()});Check(journalJson.Contains("\"serialJournal\"")&&journalJson.Contains("\"kind\":\"RX\"")&&journalJson.Contains("\"bytes\":[65,13,10,255]"),"journal JSON field names and byte array survive native serialization");Check(backend.Snapshot().serialRxHex=="41 0D 0A FF","raw RX retains exact bytes independent of display format");
             backend.Execute(Request("set",new Dictionary<string,string>{{"serial.send","keep me"}}));var cleared=backend.Execute(Request("serial.clear")).state;Check(cleared.serialRxTotal==0&&cleared.serialRxHex==""&&cleared.fields["serial.send"]=="keep me","clearing RX preserves manual transmit input");
+            var beforeBootJournal=UART.WebJournalSnapshot().Last().id;UART.WebJournalMode="off";UART.WebJournalSummary=true;
+            serial.WebBootConnect("TEST-RX");
+            serial.WebReceive(System.Text.Encoding.UTF8.GetBytes("###### Enter: Board_Init()\nProject: TL093EFKP04-00 IC: HX82128B\nCODE VERSION: DBGWO100_210826\n*#*#SYSTEM OK#*#*\nRead VCOMS = 0x00D1, VCOM voltage = -0.09 V\n"));
+            Check(System.Threading.SpinWait.SpinUntil(()=>backend.Snapshot().bootInfo.fields.ContainsKey("vcom"),3000),"native RX metadata reaches workspace state through bounded background capture");
+            Check(UART.WebJournalSnapshot().Last().id==beforeBootJournal,"boot capture does not depend on detailed or enabled serial journal");UART.WebJournalMode="detail";UART.WebJournalSummary=false;
+            var captured=backend.Snapshot();Check(captured.bootInfo.fields["vcom"]=="0x00D1"&&captured.fields["arm.vcom"]=="0","board VCOM readback never auto-writes script parameters");
+            var bootJson=WebJson.Encode(new WebReply{state=captured});Check(WebJson.Decode<WebReply>(bootJson).state.bootInfo.fields["fw"]=="DBGWO100_210826"&&bootJson.Contains("\"bootInfo\""),"boot metadata JSON contract survives native obfuscation");
+            backend.Execute(Request("serial.clear"));Check(backend.Snapshot().bootInfo.fields["vcom"]=="0x00D1"&&backend.Snapshot().serialRxTotal==0,"clearing RX display does not erase captured device information");
+            serial.WebBootDisconnect();Check(!backend.Snapshot().bootInfo.captured&&backend.Snapshot().bootInfo.fields.Count==0,"native disconnect clears device metadata independently of measurement results");
             Check(SerialPayload.Parse("01 02","HEX","crlf").SequenceEqual(new byte[]{1,2}),"HEX never appends a text ending");
             Check(SerialPayload.Parse("Read","ASCII","crlf").SequenceEqual(new byte[]{82,101,97,100,13,10}),"ASCII appends exact requested CRLF");
             Denied(()=>SerialPayload.Parse("AA 5","HEX","none"),"odd HEX rejected as whole command");Denied(()=>SerialPayload.Parse("中","ASCII","none"),"nonASCII rejected instead of lossy replacement");

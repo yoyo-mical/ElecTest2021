@@ -45,7 +45,7 @@ namespace Testplan {
             rbnSendHex.AutoSize=true;rbnSendStr.AutoSize=true;send.Controls.Add(WorkspaceStyle.Flow(rbnSendHex,rbnSendStr),0,0);send.Controls.Add(WorkspaceStyle.Flow(btnSend,btnCleanData),0,2);tbxSendData.Dock=DockStyle.Fill;send.Controls.Add(tbxSendData,0,1);root.Controls.Add(send,0,4);
             Controls.Clear();Controls.Add(root);WorkspaceStyle.Apply(this);ResumeLayout(true);
         }
-        internal void RefreshDeviceState(){isOpen=sp.IsOpen;btnOpenCom.Text=isOpen?"关闭串口":"打开串口";cbxComPort.Enabled=cbxBaudRate.Enabled=cbxDataBits.Enabled=cbxStopBits.Enabled=cbxParity.Enabled=!isOpen;UpdateConnectionState();}
+        internal void RefreshDeviceState(){isOpen=sp.IsOpen;if(!isOpen)WebBootDisconnect();btnOpenCom.Text=isOpen?"关闭串口":"打开串口";cbxComPort.Enabled=cbxBaudRate.Enabled=cbxDataBits.Enabled=cbxStopBits.Enabled=cbxParity.Enabled=!isOpen;UpdateConnectionState();}
         private void UpdateConnectionState(string failure=null) {
             if(connectionState==null)return;
             connectionState.Text=failure??(sp.IsOpen?"已连接 · "+sp.PortName:"串口未连接");

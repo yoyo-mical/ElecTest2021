@@ -1,0 +1,43 @@
+\x00
+###### Enter: Board_Init()(board_conf.c)
+---Board_Init(): UART configuration done!
+---Board_Init(): Timer tick start at [0.000s].
+SystemCoreClock = 120000000Hz
+DSENSOR_I2C_ADDR = 0x46
+---Board_Init(): MSE initialization done!
+//--------------------------------------------------------------------------------
+// Project: TL093EFKP04-00    IC: HX82128B
+// CODE VERSION: DBGWO100_210826
+//--------------------------------------------------------------------------------
+FPGA_Reset...
+FPGA_Info_Visible...
+FPGA_Info_Set...
+FPGA_Project_Set...
+FPGA_Porch_Set...
+FPGA_Display_Set...
+###### Enter: VCC_VOLTAGE_SET(power.c)
+###### Enter: PWR_I2C_Write_Byte(power.c)
+====== AddrDev = A2, AddrReg = 01, Data = 75
+======Read OK! AddrDev: A2, AddrReg: 01, RdData: 75
+======Check OK!
+###### [    2.960] Enter: vFunc_ICInit()(HX83192A_FuncCode_Vxxx.c)
+---INFO: 1st command [F00h]!
+---INFO: End indicator 0xFxx!
+---INFO: IC initialization time elapsed 0.011!
+---INFO: ET2 code initialization!
+###### Enter: vFunc_ICExitStandby()(FTHX83192A_FuncCode_Vxxx.c)
+======Read fail! AddrDev: 58, AddrReg: 20, RdData: 0xFF
+======Power board 1560388010!
+======= TEST MODE = else_OTP!
+====== AddrDev = A8, AddrReg = 10, Data = C0
+======Read OK! AddrDev: A8, AddrReg: 00, RdData: 00
+======BL current resister check OK!
+---INFO: BL_reg1 is 205
+---INFO: BL_reg2 is 205
+---LCD_PWM(): PWM_DUTY=80
+---main(): Main loop...
+---main(): System on time elapsed: 3.287(second)
+*#*#SYSTEM OK#*#*
+###### Enter: ucFunc_ReadVcomFlagTimes()(HX83195B_FuncCode_Vxxx.c)
+---INFO: Read VCOM_FLAG trim_times is 2, raw=0x0003
+---INFO: Read VCOMS = 0x00D1, VCOM voltage = -0.09 V

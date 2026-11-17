@@ -25,12 +25,16 @@ namespace Testplan {
         }
     }
     public partial class UART {
+        private readonly BootInfoCapture webBootInfo=new BootInfoCapture();
+        internal void WebBootConnect(string port){webBootInfo.Connect(port);}
+        internal void WebBootDisconnect(){webBootInfo.Disconnect();}
         private readonly object webRxLock=new object();
         private readonly List<byte> webRx=new List<byte>();
         private long webRxTotal;
         private const int WebRxLimit=65536;
-        internal void WebReceive(byte[] bytes){WebJournal("RX",bytes);lock(webRxLock){webRxTotal+=bytes.Length;if(bytes.Length>=WebRxLimit){webRx.Clear();webRx.AddRange(bytes.Skip(bytes.Length-WebRxLimit));}else{int excess=webRx.Count+bytes.Length-WebRxLimit;if(excess>0)webRx.RemoveRange(0,excess);webRx.AddRange(bytes);}}}
-        internal void WebReadRx(WebState state){lock(webRxLock){state.serialJournal=WebJournalForUi();state.serialRxHex=BitConverter.ToString(webRx.ToArray()).Replace('-',' ');state.serialRxTotal=webRxTotal;state.serialRxDropped=webRxTotal-webRx.Count;}}
+        internal void WebReceive(byte[] bytes){WebReceive(bytes,webBootInfo.Generation);}
+        internal void WebReceive(byte[] bytes,int bootGeneration){webBootInfo.Enqueue(bytes,bootGeneration);WebJournal("RX",bytes);lock(webRxLock){webRxTotal+=bytes.Length;if(bytes.Length>=WebRxLimit){webRx.Clear();webRx.AddRange(bytes.Skip(bytes.Length-WebRxLimit));}else{int excess=webRx.Count+bytes.Length-WebRxLimit;if(excess>0)webRx.RemoveRange(0,excess);webRx.AddRange(bytes);}}}
+        internal void WebReadRx(WebState state){state.bootInfo=webBootInfo.Snapshot();lock(webRxLock){state.serialJournal=WebJournalForUi();state.serialRxHex=BitConverter.ToString(webRx.ToArray()).Replace('-',' ');state.serialRxTotal=webRxTotal;state.serialRxDropped=webRxTotal-webRx.Count;}}
         internal void WebClearRx(){lock(webRxLock){webRx.Clear();webRxTotal=0;}tbxRecvData.Clear();RecvDataTextL="";}
         internal void WebSend(WebArguments args){
             var fields=args.fields??new Dictionary<string,string>();string text,mode,ending;

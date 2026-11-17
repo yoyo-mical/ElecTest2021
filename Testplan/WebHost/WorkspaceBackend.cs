@@ -121,7 +121,7 @@ namespace Testplan {
         // Stop/disconnect remain available even when the license is invalid.
         internal void Pause(bool pause){if(!RunningRecipe)throw new InvalidOperationException("当前没有运行中的配方。");recipe.WebSetPause(pause);}
         internal void Stop(){if(!disposed&&recipe!=null)recipe.WebStop();}
-        internal void Disconnect(){Stop();if(UART.sp.IsOpen)UART.sp.Close();serial.RefreshDeviceState();if(meter!=null)meter.DisconnectFromWorkspace();}
+        internal void Disconnect(){Stop();serial.WebBootDisconnect();if(UART.sp.IsOpen)UART.sp.Close();serial.RefreshDeviceState();if(meter!=null)meter.DisconnectFromWorkspace();}
         public void Dispose(){if(disposed)return;Stop();disposed=true;ARMCode.WebResultsCsv=null;Control.WebMeasurementStarting=null;Control.WebMeasurementFinished=null;if(serial!=null)serial.WebDetach();DataChart.fs.intevent-=ResetPoints;DataChart.fs.intstrstrevent-=AppendPoint;try{DisconnectHardware();}catch{}if(serial!=null){serial.WebDetach();serial.Dispose();}if(meter!=null)meter.Dispose();if(arm!=null){arm.WebDetach();arm.Dispose();}if(recipe!=null){recipe.WebDetach();recipe.Dispose();}if(pattern!=null)pattern.Dispose();}
         private void DisconnectHardware(){if(UART.sp.IsOpen)UART.sp.Close();if(meter!=null)meter.DisconnectFromWorkspace();}
     }

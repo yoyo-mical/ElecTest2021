@@ -14,6 +14,7 @@
     <SkipType name="Testplan.WebTextRun" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebMeasurementGroup" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebPoint" skipMethods="true" skipFields="true" skipProperties="true" />
+    <SkipType name="Testplan.WebBootInfo" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebState" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebSerialEntry" skipMethods="true" skipFields="true" skipProperties="true" />
     <SkipType name="Testplan.WebReply" skipMethods="true" skipFields="true" skipProperties="true" />

@@ -54,6 +54,7 @@ namespace Testplan {
         [DataMember] public bool runningRecipe,paused,pauseRequested;
         [DataMember] public int currentRunId,resultUndoCount;
         [DataMember] public long meterRevision;
+        [DataMember] public WebBootInfo bootInfo=new WebBootInfo();
         [DataMember] public List<WebSerialEntry> serialJournal=new List<WebSerialEntry>();
         [DataMember] public List<WebMeasurementGroup> allGroups=new List<WebMeasurementGroup>();
         [DataMember] public string serialRxHex;

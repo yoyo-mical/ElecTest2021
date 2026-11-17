@@ -143,6 +143,7 @@
     </Compile>
     <Compile Include="Win32.cs" />
     <Compile Include="WebHost\BridgeModels.cs" />
+    <Compile Include="WebHost\BootInfoCapture.cs" />
     <Compile Include="WebHost\SerialWorkspace.cs" />
     <Compile Include="WebHost\BackendAdapters.cs" />
     <Compile Include="WebHost\MeasurementResults.cs" />

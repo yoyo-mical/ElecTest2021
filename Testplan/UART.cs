@@ -221,6 +221,7 @@ namespace Testplan
                 }
                 try
                 {
+                    WebBootConnect(sp.PortName);
                     sp.Open();
                     isOpen = true;
                     UpdateConnectionState();
@@ -233,6 +234,7 @@ namespace Testplan
                 }
                 catch (Exception)
                 {
+                    WebBootDisconnect();
                     UpdateConnectionState("串口操作失败");
                     isSetProperty = false;
                     isOpen = false;
@@ -243,6 +245,7 @@ namespace Testplan
             {
                 try
                 {
+                    WebBootDisconnect();
                     sp.Close();
                     isOpen = false;
                     UpdateConnectionState();
@@ -352,12 +355,15 @@ namespace Testplan
 
         private void sp_DataReceived(object sender, SerialDataReceivedEventArgs e)
         {
+            int bootGeneration=webBootInfo.Generation;
             System.Threading.Thread.Sleep(100);
-            int n = sp.BytesToRead;//先记录下来，避免某种原因，人为的原因，操作几次之间时间长，缓存不一致
-            byte[] buf = new byte[n];//声明一个临时数组存储当前来的串口数据
-            cntReceived += n;//增加接收计数
-            int actualRead = sp.Read(buf, 0, n);
-            WebReceive(buf.Take(actualRead).ToArray());//读取缓冲数据
+            if(bootGeneration!=webBootInfo.Generation)return;
+            int n,actualRead;byte[] buf;
+            try {
+                n=sp.BytesToRead;if(n<=0)return;buf=new byte[n];actualRead=sp.Read(buf,0,n);cntReceived+=actualRead;
+            } catch(IOException ex) {if(bootGeneration==webBootInfo.Generation)WebBootDisconnect();WebJournal("ERROR",new byte[0],ex.Message);return;}
+              catch(InvalidOperationException) {if(bootGeneration==webBootInfo.Generation)WebBootDisconnect();return;}
+            WebReceive(buf.Take(actualRead).ToArray(),bootGeneration);//读取缓冲数据
             // Render asynchronously so closing the port never waits on a blocked UI Invoke.
             //因为要访问ui资源，所以需要使用invoke方式同步ui。
             if (IsDisposed || Disposing || !IsHandleCreated) return;
@@ -369,7 +375,7 @@ namespace Testplan
                 if (isHex)
                 {
                     //依次的拼接出16进制字符串
-                    foreach (byte b in buf)
+                    foreach (byte b in buf.Take(actualRead))
                     {
                         builder.Append(b.ToString("X2") + " ");
 
@@ -380,7 +386,7 @@ namespace Testplan
                 else
                 {
                     //直接按ASCII规则转换成字符串
-                    builder.Append(Encoding.ASCII.GetString(buf));
+                    builder.Append(Encoding.ASCII.GetString(buf,0,actualRead));
                 }
                 this.tbxRecvData.AppendText(builder.ToString());
                 //修改接收计数
