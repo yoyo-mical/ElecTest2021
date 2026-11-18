@@ -63,5 +63,9 @@ with sync_playwright() as p:
  assert page.locator('.boot-device-meta').bounding_box()['y']>=page.locator('#device-info').bounding_box()['y']
  page.screenshot(path=str(out/'06-narrow-large-font.png'));page.click('#device-info');assert page.locator('.device-info-dialog').bounding_box()['width']<=1280;page.keyboard.press('Escape')
  assert page.evaluate('testRequests.length')==requests, page.evaluate('testRequests')
+ for width in [1280,1536,1920]:
+  page.set_viewport_size({'width':width,'height':980});page.wait_for_timeout(80)
+  credit=page.locator('.topbar .brand span');assert credit.is_visible() and credit.inner_text()=='Design by Wuhao Studio'
+  assert credit.evaluate('(e)=>e.getBoundingClientRect().right<=document.querySelector(".top-right").getBoundingClientRect().left'), 'studio credit must not overlap right controls'
  assert not errors,errors;browser.close()
 print('PASS native parser JSON -> metadata/dialog, missing fields and zeros, no-info guidance, live updates, no device requests or parameter changes, busy viewing, focus/escape, four themes and narrow/large-font wrapping')
