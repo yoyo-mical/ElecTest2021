@@ -34,3 +34,5 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 @media(max-width:1050px){.device-info-timing-cards,.device-info-readback{grid-template-columns:repeat(2,minmax(0,1fr))}.device-info-basic{grid-template-columns:1fr;gap:0}.device-info-field:nth-last-child(2){border-bottom:1px solid var(--theme-border)}.device-info-content{padding:18px;gap:18px}.device-info-head{padding:16px 18px}.device-info-timing th,.device-info-timing td{padding:9px 3px;overflow-wrap:anywhere}}
 
 .topbar .top-right{flex:0 0 auto}
+/* Measurement tables follow the interface font, including CJK fallback and user font scaling. */
+#chart .measurement-scroll th,#chart .measurement-scroll td,#results-point-table th,#results-point-table td{font-family:inherit;font-variant-numeric:tabular-nums}
