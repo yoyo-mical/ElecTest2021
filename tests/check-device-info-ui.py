@@ -38,6 +38,14 @@ with sync_playwright() as p:
  assert page.locator('.device-info-timing tbody tr').nth(1).locator('td').all_text_contents()==['垂直 · V','1620','2','22','20','1664']
  assert '0x0000' in page.locator('.device-info-reading').nth(0).inner_text();assert '0 次' in page.locator('.device-info-reading').nth(3).inner_text()
  page.screenshot(path=str(out/'04-board-b-full-dialog.png'))
+ page.evaluate("window.savedBootSection=document.querySelector('.device-info-section');window.savedBootHeader=document.querySelector('.boot-device-value')")
+ page.evaluate('data=>testPush({bootInfo:data})',{**binfo,'revision':100,'receivedUtc':'later'})
+ assert page.evaluate("savedBootSection===document.querySelector('.device-info-section') && savedBootHeader===document.querySelector('.boot-device-value')"), 'identical metadata must not rebuild the header or modal'
+ page.locator('.device-info-content').evaluate('(e)=>{e.style.maxHeight="180px";e.scrollTop=100}')
+ page.evaluate('data=>testPush({bootInfo:data})',{**binfo,'revision':101,'fields':{**binfo['fields'],'vcom':'0x0001'}})
+ assert page.locator('.device-info-content').evaluate('(e)=>e.scrollTop')==100, 'live readback must preserve dialog scroll position'
+ assert page.evaluate("savedBootHeader===document.querySelector('.boot-device-value')"), 'VCOM updates must not rebuild identity header'
+
  # Only the modal receives focus; Escape doesn't alter a focused panel underneath it.
  assert page.locator('#workspace').evaluate('(e)=>e.inert');page.locator('.device-info-footer button').focus();page.keyboard.press('Tab');assert page.locator('.device-info-close').evaluate('(e)=>e===document.activeElement')
  page.locator('.device-info-footer button').click();assert not page.locator('#workspace').evaluate('(e)=>e.inert')

@@ -32,14 +32,14 @@ namespace Testplan {
         private static readonly Regex Clock=Pattern(@"\bSystemCoreClock\s*=\s*(\d{1,12})\s*Hz\b");
         private static readonly Regex Gpu=Pattern(@"(?:\*#\*#|^)\s*ver\s+(0x[0-9A-F]{1,16})\b");
         private static readonly Regex TestMode=Pattern(@"(?:TEST\s+MODE\s*=|TEST\s+MODE\s+is)\s*([A-Z0-9_.+\-]{1,80})");
-        private static readonly Regex PixelClock=Pattern(@"\bPCLK\s*=\s*(\d{1,12})\b");
-        private static readonly Regex Timing=Pattern(@"\b(HACT|VACT|HSW|VSW|HFP|VFP|HBP|VBP)\s*=\s*(?:0x([0-9A-F]{1,8})|(\d{1,8}))(?:\s*\((\d{1,10})\))?");
+        private static readonly Regex PixelClock=Pattern(@"\bPCLK\s*=\s*(\d{1,12})(?![\w.])");
+        private static readonly Regex Timing=Pattern(@"\b(HACT|VACT|HSW|VSW|HFP|VFP|HBP|VBP)\s*=\s*(?:0x([0-9A-F]{1,8})|(\d{1,8}))(?![\w.])(?:\s*\((\d{1,10})\))?(?![\w.(])");
         private static readonly Regex Refresh=Pattern(@"\bCurrent\s+fp\s*=\s*(\d{1,4}(?:\.\d{1,6})?)\s*Hz\b");
         private static readonly Regex Vcom=Pattern(@"\bRead\s+VCOMS?\s*=\s*(0x[0-9A-F]{1,8})\b");
         private static readonly Regex Voltage=Pattern(@"\bVCOM\s+voltage\s*=\s*([+\-]?\d{1,4}(?:\.\d{1,8})?)\s*V\b");
-        private static readonly Regex Trim=Pattern(@"\bRead\s+VCOM_FLAG\s+trim_times\s+is\s+(\d{1,8})\b");
-        private static readonly Regex Otp=Pattern(@"\bOTP_TIMES\s+is\s+(\d{1,8})\b");
-        private static readonly Regex Pwm=Pattern(@"\bPWM_DUTY\s*=\s*(\d{1,10})\b");
+        private static readonly Regex Trim=Pattern(@"\bRead\s+VCOM_FLAG\s+trim_times\s+is\s+(\d{1,8})(?![\w.])");
+        private static readonly Regex Otp=Pattern(@"\bOTP_TIMES\s+is\s+(\d{1,8})(?![\w.])");
+        private static readonly Regex Pwm=Pattern(@"\bPWM_DUTY\s*=\s*(\d{1,10})(?![\w.])");
         private static readonly Regex Ready=Pattern(@"\*#\*#\s*SYSTEM\s+OK\s*#\*#\*");
         private static readonly string[] TimingKeys={"pclk","hact","vact","hsw","vsw","hfp","vfp","hbp","vbp","refreshReported"};
         internal long Revision {get{return info.revision;}}
@@ -50,22 +50,24 @@ namespace Testplan {
             for(int i=0;i<count;i++){
                 char c=chars[i];if(c=='\0')continue;
                 if(c=='\r'||c=='\n'){
-                    if(!discardLine&&line.Length>0)Process(line.ToString());
+                    if(line.Length>0&&(!discardLine||Start.IsMatch(line.ToString())))Process(line.ToString());
                     line.Clear();discardLine=false;continue;
                 }
-                if(discardLine)continue;
+                if(discardLine){if(line.Length>=MaxLine)line.Remove(0,MaxLine/2);line.Append(c);continue;}
                 if(line.Length>=MaxLine){line.Clear();discardLine=true;info.incomplete=true;info.revision++;continue;}
                 line.Append(c);
             }
         }
         private void Set(string key,string value){info.fields[key]=value;info.captured=true;info.receivedUtc=DateTime.UtcNow.ToString("o",CultureInfo.InvariantCulture);info.revision++;}
         private void NewBoot(bool explicitStart){int count=info.bootCount+(explicitStart?1:0);long revision=info.revision;info=new WebBootInfo{bootCount=count,bootStartSeen=explicitStart,revision=revision+1};}
-        private void IdentityChange(string key,string value){string old;if(info.fields.TryGetValue(key,out old)&&old!=value)NewBoot(false);Set(key,value);}
         private void Process(string text){
             // Most test replies are not metadata: a bounded line, one pass, no full-log scan.
             if(Start.IsMatch(text)){NewBoot(true);return;}
-            var firmware=Firmware.Match(text);if(firmware.Success)IdentityChange("fw",firmware.Groups[1].Value);
-            foreach(Match identity in Identity.Matches(text))IdentityChange(identity.Groups[1].Value.Equals("IC",StringComparison.OrdinalIgnoreCase)?"ic":"project",identity.Groups[2].Value);
+            var identities=new Dictionary<string,string>();
+            var firmware=Firmware.Match(text);if(firmware.Success)identities["fw"]=firmware.Groups[1].Value;
+            foreach(Match identity in Identity.Matches(text))identities[identity.Groups[1].Value.Equals("IC",StringComparison.OrdinalIgnoreCase)?"ic":"project"]=identity.Groups[2].Value;
+            if(identities.Any(pair=>info.fields.ContainsKey(pair.Key)&&info.fields[pair.Key]!=pair.Value))NewBoot(false);
+            foreach(var pair in identities)Set(pair.Key,pair.Value);
             Match m;
             if((m=Clock.Match(text)).Success)Set("mcuHz",m.Groups[1].Value);
             if((m=Gpu.Match(text.Trim())).Success)Set("gpuVersion",m.Groups[1].Value);

@@ -4,7 +4,7 @@
  const app=document.getElementById('app'),bar=app.querySelector('.topbar'),right=bar.querySelector('.top-right'),meta=bar.querySelector('.project');
  meta.replaceChildren();meta.classList.add('boot-device-meta');meta.hidden=true;
  const trigger=document.createElement('button');trigger.id='device-info';trigger.type='button';trigger.dataset.icon='info';trigger.textContent='设备信息';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');right.prepend(trigger);icons();
- let signature='',info=null,overlay=null,returnFocus=null,background=[],layoutQueued=false;
+ let signature='',headerSignature='',info=null,overlay=null,returnFocus=null,background=[],layoutQueued=false;
  const present=(f,k)=>Object.hasOwn(f,k)&&f[k]!==null&&String(f[k]).trim()!=='';
  const text=(f,k)=>present(f,k)?String(f[k]):'未读取';
  const number=(f,k)=>present(f,k)&&Number.isFinite(Number(f[k]))?Number(f[k]):null;
@@ -24,7 +24,7 @@
  function renderDialog(){
   if(!overlay)return;const dialog=overlay.firstElementChild,content=dialog.querySelector('.device-info-content'),footer=dialog.querySelector('.device-info-footer'),badge=dialog.querySelector('.device-info-state');
   const f=info?.connected?info.fields||{}:{},has=!!info?.connected&&!!info.captured&&Object.keys(f).length>0;
-  dialog.classList.toggle('is-empty',!has);content.replaceChildren();footer.querySelector('button').textContent=has?'关闭':'知道了';
+  const scroll=content.scrollTop;dialog.classList.toggle('is-empty',!has);content.replaceChildren();footer.querySelector('button').textContent=has?'关闭':'知道了';
   badge.hidden=!has||(!info.incomplete&&info.bootStartSeen);badge.textContent=info?.incomplete?'信息不完整':'部分信息';
   if(!has){content.append(node('h3','device-info-empty-title','未读到设备信息'),node('p','device-info-empty-message','建议重启屏幕后再次读取。'));return;}
   const basic=node('section','device-info-section');basic.append(node('h3','','设备基础信息'));const grid=node('div','device-info-basic');
@@ -48,7 +48,7 @@
   for(const [label,key,unit]of [['VCOM 码值','vcom',''],['VCOM 电压','vcomVoltage','V'],['VCOM 调整次数','vcomTrimTimes','次'],['OTP 次数','otpTimes','次']]){
    const card=node('div','device-info-reading');card.append(node('span','',label));const strong=node('strong',present(f,key)?'':'missing',text(f,key));if(unit&&present(f,key))strong.append(node('small','',' '+unit));card.append(strong);values.append(card);
   }
-  reading.append(values);content.append(reading);
+  reading.append(values);content.append(reading);content.scrollTop=scroll;
  }
  function open(){if(overlay)return;returnFocus=document.activeElement;overlay=node('div','device-info-backdrop');const dialog=node('section','device-info-dialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','device-info-title');
   const head=node('header','device-info-head'),title=node('h2','','设备信息');title.id='device-info-title';const badge=node('span','device-info-state'),dismiss=node('button','device-info-close','×');dismiss.type='button';dismiss.setAttribute('aria-label','关闭设备信息');dismiss.onclick=close;head.append(title,badge,dismiss);
@@ -58,10 +58,15 @@
  }
  trigger.onclick=open;
  document.addEventListener('keydown',e=>{if(!overlay)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Tab'){const buttons=[...overlay.querySelectorAll('button:not([disabled])')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
- function sync(){const next=state?.bootInfo||null,key=JSON.stringify([!!state?.authorized,next?.session,next?.revision,!!next?.connected]);if(key===signature)return;signature=key;info=state?.authorized?next:null;
-  meta.replaceChildren();const f=info?.connected?info.fields||{}:{};
-  for(const [key,label]of [['project','Project'],['ic','IC'],['fw','FW']]){if(!present(f,key))continue;const field=node('span','boot-device-field');const value=node('span','boot-device-value',f[key]);value.title=f[key];field.append(node('span','boot-device-label',label),value);meta.append(field);}
-  meta.hidden=!meta.children.length;queueLayout();renderDialog();
+ function sync(){const next=state?.authorized?state?.bootInfo||null:null;info=next;
+  const f=info?.connected?info.fields||{}:{},key=JSON.stringify([info?.session,!!info?.connected,!!info?.captured,!!info?.bootStartSeen,!!info?.incomplete,Object.keys(f).sort().map(k=>[k,f[k]])]);
+  if(key===signature)return;signature=key;
+  const headerKey=JSON.stringify(['project','ic','fw'].map(k=>present(f,k)?f[k]:null));
+  if(headerKey!==headerSignature){headerSignature=headerKey;meta.replaceChildren();
+   for(const [key,label]of [['project','Project'],['ic','IC'],['fw','FW']]){if(!present(f,key))continue;const field=node('span','boot-device-field');const value=node('span','boot-device-value',f[key]);value.title=f[key];field.append(node('span','boot-device-label',label),value);meta.append(field);}
+   meta.hidden=!meta.children.length;queueLayout();
+  }
+  renderDialog();
  }
  addEventListener('native-state',sync);sync();
 })();
