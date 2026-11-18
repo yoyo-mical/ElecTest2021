@@ -57,3 +57,7 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 @media(max-width:1550px){.topbar .brand span{display:block;margin:2px 0 0;line-height:1.25;letter-spacing:.3px}}
 /* Approved flat RGB/chip identity, shared with the Windows application icon. */
 .topbar .logo{background:transparent!important;flex:0 0 32px}.brand-app-icon{display:block;width:100%;height:100%;object-fit:contain}.topbar .brand{font-size:22px}
+/* Use one light gray thumb for all panel scrollbars, including textarea and both axes. */
+#app,#app *{scrollbar-color:#c4ccd6 var(--theme-chrome)}
+#app::-webkit-scrollbar-thumb,#app *::-webkit-scrollbar-thumb{background-color:#c4ccd6;border-radius:6px}
+#app::-webkit-scrollbar-track,#app *::-webkit-scrollbar-track,#app::-webkit-scrollbar-corner,#app *::-webkit-scrollbar-corner{background-color:var(--theme-chrome)}
