@@ -7,7 +7,7 @@ with sync_playwright() as p:
   path=assets/r.request.url.split('https://electest.local/')[1].split('?')[0]
   if path.is_file() and path.resolve().is_relative_to(assets.resolve()):r.fulfill(path=str(path))
   else:r.abort()
- q.route('https://electest.local/**',route);q.add_init_script(bootstrap);q.goto('https://electest.local/index.html');q.wait_for_timeout(200)
+ q.route('https://electest.local/**',route);q.add_init_script(bootstrap.replace('ok:true,state:structuredClone(testState)',"ok:true,path:m.operation==='recipe.browse'?'D:\\\\Measurements':null,state:structuredClone(testState)",1));q.goto('https://electest.local/index.html');q.wait_for_timeout(200)
  def bottom(selector):
   q.wait_for_timeout(100)
   assert q.locator(selector).evaluate('(e)=>e.clientHeight>0 && e.scrollHeight-e.clientHeight-e.scrollTop<3'),selector
@@ -30,5 +30,13 @@ with sync_playwright() as p:
  q.locator('#measurement-sheet .measurement-scroll').evaluate('(e)=>e.scrollTop=0');q.evaluate('testPush({})');q.wait_for_timeout(80);assert q.locator('#measurement-sheet .measurement-scroll').evaluate('(e)=>e.scrollTop')==0
  q.click('#chart-combined-tab');bottom('#measurement-sheet .measurement-scroll')
  q.click('#measurement-all-tab');bottom('#measurement-all-view .measurement-scroll')
+ q.click('#chart [data-expand]');q.click('#recipe [data-expand]');q.select_option('#item','Save');q.click('#choose-save-folder');q.wait_for_timeout(80)
+ assert q.evaluate('testRequests.at(-1).operation')=='recipe.browse' and q.evaluate('testRequests.at(-1).args.scope')=='save'
+ assert q.locator('#recipe-save-path').input_value().endswith('Measurements')
+ q.evaluate('testPush({recipe:Array(80).fill("DelayMs 100").join("\\n"),busy:true,runningRecipe:true,currentLine:65})');q.wait_for_timeout(100)
+ assert q.locator('#choose-save-folder').is_disabled()
+ assert q.locator('#recipe-rows tr').nth(65).evaluate('(e)=>{const r=e.getBoundingClientRect(),b=document.getElementById("recipe-table").getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom+2}')
+ q.evaluate('testPush({currentLine:2})');q.wait_for_timeout(100)
+ assert q.locator('#recipe-rows tr').nth(2).evaluate('(e)=>{const r=e.getBoundingClientRect(),b=document.getElementById("recipe-table").getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom+2}')
  assert not errors,errors;b.close()
 print('PASS live serial receive including identical payload/new total, current sheet in main/fullscreen, new samples and all-group sheet follow latest data')

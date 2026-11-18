@@ -3,6 +3,9 @@
 (() => {
  const panel=document.getElementById('recipe'),item=document.getElementById('item'),details=panel.querySelector('.control-inputs'),summary=details.querySelector('summary'),path=document.getElementById('control-path'),choose=document.getElementById('choose-control-file');
  const saveField=document.createElement('label');saveField.className='field';saveField.innerHTML='<span>测量数据保存目录</span><input id="recipe-save-path" aria-label="测量数据保存目录" placeholder="例如 D:\\Measurements">';details.querySelector('.control-fields').append(saveField);const savePath=saveField.querySelector('input');
+ const saveRow=document.createElement('div');saveRow.className='recipe-save-picker';savePath.before(saveRow);saveRow.append(savePath);const saveChoose=document.createElement('button');saveChoose.type='button';saveChoose.id='choose-save-folder';saveChoose.textContent='选择文件夹';saveRow.append(saveChoose);
+ saveChoose.onclick=safe(async()=>{if(state?.busy)return;saveChoose.disabled=true;try{const reply=await native('recipe.browse',{scope:'save'});if(reply.path){savePath.value=reply.path;savePath.dispatchEvent(new Event('input',{bubbles:true}));}}finally{saveChoose.disabled=!state?.authorized||!!state?.busy;}});
+ addEventListener('native-state',()=>{saveChoose.disabled=!state?.authorized||!!state?.busy;});
  const fields={Pattern:[document.getElementById('control-pattern').closest('.field'),document.getElementById('pattern-params').closest('.field')],DownLoad:[document.getElementById('download-content').closest('.field')],Read:[path.closest('.field')],Save:[saveField]};
  const labels=[...details.querySelectorAll('.control-fields>.field')],pathLabel=path.closest('.field').querySelector('span'),help=details.querySelector('small'),empty=document.createElement('p');empty.id='recipe-step-empty';empty.className='recipe-step-empty';details.querySelector('.control-fields').after(empty);
  const settings=panel.querySelector('.recipe-settings');

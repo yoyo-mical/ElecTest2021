@@ -40,3 +40,4 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 #uart.expanded .panel-actions [data-expand]{width:auto;min-width:max-content;flex:0 0 auto;padding:5px 10px;gap:6px}
 #uart.expanded .panel-actions{gap:8px;flex-shrink:0}
 #uart.expanded .panel-actions .expanded-restore-label{white-space:nowrap}
+.recipe-save-picker{display:flex;align-items:center;gap:8px;min-width:0}.recipe-save-picker input{flex:1;min-width:0;width:0}.recipe-save-picker button{flex:0 0 auto;white-space:nowrap}
