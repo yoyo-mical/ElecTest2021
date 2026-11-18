@@ -26,6 +26,7 @@ s=re.sub(r'(<select id="port">).*?(</select>)',r'\1\2',s,flags=re.S)
 s=re.sub(r'<select id="chart-project".*?</select>','<span id="chart-project">等待当前测试</span>',s,flags=re.S)
 # Keep the hidden legend node used by the shared SVG renderer.
 s=s.replace('<input type="checkbox" checked>DownCOM','<input id="downcom" type="checkbox">DownCOM')
+s=s.replace('<div class="logo" data-icon="bolt"></div>','<div class="logo"><img class="brand-app-icon" src="brand-icon.svg" alt="ElecTest2026"></div>')
 s=s.replace('<div class="recipe-toolbar">','<div class="recipe-toolbar"><button id="bold-recipe" data-icon="format">加粗</button><button id="italic-recipe">斜体</button>')
 s=re.sub(r'<input id="send-data"[^>]*>','<textarea id="send-data" rows="3" aria-label="串口发送内容" spellcheck="false"></textarea>',s)
 s=s.replace('id="step-value" type="text" value="1"','id="step-value" type="text" value="1"')
@@ -77,6 +78,7 @@ pure=['panel-resize.js','serial-ascii.js','panel-focus.js','script-sheet.js','re
 for f in pure:shutil.copy2(approved/f,out/f)
 for f in native.iterdir():
  if f.is_file():shutil.copy2(f,out/f.name)
+shutil.copy2(root/'Testplan/Branding/ElecTest2026.svg',out/'brand-icon.svg')
 (out/'index.html').write_text(s)
 (out/'patterns.js').write_text('"use strict";\nconst patternDefinitions='+json.dumps(defs,ensure_ascii=False,separators=(',',':'))+';\n')
 (out/'SOURCE.json').write_text(json.dumps({'source':'ui/html35/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'htmlVersion':35,'nativeRevision':'boot-info-source-20261117','htmlSourceCommit':'f04b6c1427e95640dbb71fbaa1851bb70064c2bd','runtimeScripts':scripts,'sharedUiSource':'ui/html35 + tools/native-ui','previewSimulationIncluded':False,'packagingAuthorized':False},indent=2)+'\n')

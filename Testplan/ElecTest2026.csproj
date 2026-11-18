@@ -354,6 +354,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Branding\ElecTest2026.ico" />
+    <None Include="Branding\ElecTest2026.svg" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\系统优化_07.jpg" />

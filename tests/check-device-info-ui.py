@@ -15,7 +15,7 @@ with sync_playwright() as p:
   if path.is_file() and path.resolve().is_relative_to(assets.resolve()):r.fulfill(path=str(path))
   else:r.abort()
  page.route('https://electest.local/**',route);page.add_init_script(namespace['bootstrap']);page.goto('https://electest.local/index.html');page.wait_for_timeout(200)
- page.select_option('#theme','dark');initial=page.evaluate('JSON.stringify([...fields].map(([k,e])=>[k,e.type==="checkbox"?e.checked:e.value]))');requests=page.evaluate('testRequests.length')
+ page.select_option('#theme','dark');assert page.locator('.brand-app-icon').is_visible();assert page.locator('.brand').evaluate('(e)=>getComputedStyle(e).fontSize')=='22px';initial=page.evaluate('JSON.stringify([...fields].map(([k,e])=>[k,e.type==="checkbox"?e.checked:e.value]))');requests=page.evaluate('testRequests.length')
  assert not page.locator('.boot-device-meta').is_visible();page.click('#device-info');assert page.locator('.device-info-dialog').is_visible()
  assert page.locator('.device-info-empty-title').inner_text()=='未读到设备信息';assert page.locator('.device-info-empty-message').inner_text()=='建议重启屏幕后再次读取。'
  page.screenshot(path=str(out/'01-empty-dark.png'));page.keyboard.press('Escape');assert page.locator('.device-info-dialog').count()==0;assert page.locator('#device-info').evaluate('(e)=>e===document.activeElement')
