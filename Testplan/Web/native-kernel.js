@@ -26,3 +26,6 @@ addEventListener('native-state',()=>{serial=!!state?.serialConnected;ca=!!state?
 // Display-only tick formatting: prefer integers, retain precision only for sub-unit ranges.
 function axisTickLabels(low,high,steps){const delta=Math.abs(high-low)/steps,decimals=delta>=1?0:Math.min(8,Math.max(1,Math.ceil(-Math.log10(delta))+1));return Array.from({length:steps+1},(_,i)=>{const value=high-i*(high-low)/steps;return Number(value.toFixed(decimals)).toString();});}
 function axisLabelMargin(labels,size=11){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font=size+'px Consolas, monospace';return Math.max(46,Math.ceil(Math.max(...labels.map(x=>ctx.measureText(x).width)))+16);}
+
+const measurementAxisOrders=new Map();
+function measurementAxisDomain(points,hex,runId,completed){const values=points.map(p=>hex?parseInt(p.x,16):Number(p.x)),low=Math.min(...values),high=Math.max(...values),mode=completed===false?'recipe':measurementAxisOrders.get(String(runId))||'recipe';const descending=mode==='descending'||mode==='recipe'&&values[0]>values.at(-1);return descending?[high,low]:[low,high];}
