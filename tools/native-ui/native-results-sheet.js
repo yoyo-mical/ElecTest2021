@@ -18,8 +18,14 @@
   function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);return e;}
   function value(group,point){return point.y.toFixed(group.decimals);}
   function groupTitle(group){return groupLabel(group)+' · '+group.title;}
+  const followKeys=new WeakMap(),followTargets=new WeakMap(),pendingScroll=new WeakSet();
+  function followTable(table,key,row,column){
+    if(followKeys.get(table)===key)return;followKeys.set(table,key);followTargets.set(table,{row,column});queueFollow(table);
+  }
+  function queueFollow(table){if(pendingScroll.has(table))return;pendingScroll.add(table);requestAnimationFrame(()=>{pendingScroll.delete(table);const scroll=table.closest('.measurement-scroll'),target=followTargets.get(table);if(!scroll||!scroll.clientHeight||!target)return;const row=table.tBodies[0].rows[target.row],cell=row?.cells[target.column];if(!cell)return;const box=scroll.getBoundingClientRect(),rect=cell.getBoundingClientRect();scroll.scrollTop+=rect.bottom-box.bottom;scroll.scrollLeft+=Math.max(0,rect.right-box.right);});}
+  for(const table of [view.querySelector('table'),legacy.querySelector('table')])new ResizeObserver(()=>queueFollow(table)).observe(table.closest('.measurement-scroll'));
   function renderCurrent(){
-    const table=document.getElementById('measurement-table');const head=element('tr');
+    const table=document.getElementById('measurement-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const head=element('tr');
     ['序号',current.axisX,current.metric+' / '+current.unit,'标记'].forEach(x=>head.append(element('th',x)));
     table.tHead.replaceChildren(head);table.tBodies[0].replaceChildren();
     current.points.forEach((point,i)=>{
@@ -28,12 +34,14 @@
       row.title='选择曲线中的同一个数据点';row.onclick=()=>api.selectPoint(i);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();api.selectPoint(i);}};
       table.tBodies[0].append(row);
     });
+    scroll.scrollTop=top;scroll.scrollLeft=left;
+    followTable(table,current.runId+'|'+current.points.length+'|'+current.points.at(-1)?.index,current.points.length-1,0);
     document.getElementById('measurement-summary').textContent=current.title+' · '+current.points.length+' 点';
     document.getElementById('measurement-empty').hidden=!!current.points.length;
     document.getElementById('measurement-export').disabled=!current.points.length||(!!state?.busy&&current.completed===false);
   }
   function renderAll(){
-    const table=document.getElementById('measurement-all-table');const groups=retainedGroups();const first=element('tr'),second=element('tr');
+    const table=document.getElementById('measurement-all-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const groups=retainedGroups();const first=element('tr'),second=element('tr');
     const index=element('th','序号');index.rowSpan=2;first.append(index);
     groups.forEach(group=>{const header=element('th',groupTitle(group));header.colSpan=2;first.append(header);second.append(element('th',group.axisX),element('th',group.metric+' / '+group.unit));});
     table.tHead.replaceChildren(first,second);table.tBodies[0].replaceChildren();
@@ -43,6 +51,8 @@
       groups.forEach(group=>{const point=group.points[i];row.append(element('td',point?point.x:''),element('td',point?value(group,point):''));});
       table.tBodies[0].append(row);
     }
+    scroll.scrollTop=top;scroll.scrollLeft=left;
+    const latest=groups.at(-1);followTable(table,groups.map(g=>g.runId+':'+g.points.length).join('|'),(latest?.points.length||0)-1,groups.length*2);
     document.getElementById('measurement-all-empty').hidden=!!groups.length;
     document.getElementById('sheet-export-all').disabled=!groups.length;
     document.getElementById('sheet-clear-records').disabled=!groups.some(g=>edits.canEdit(g.runId));document.getElementById('sheet-clear-records').textContent=state?.busy?'删除已结束组':'删除全部组';

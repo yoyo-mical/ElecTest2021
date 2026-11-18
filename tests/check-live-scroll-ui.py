@@ -1,0 +1,26 @@
+"""Native UI live receive/results scroll checks using test-only host state."""
+from pathlib import Path
+exec((Path(__file__).parent/'check-web-ui.py').read_text().split('with sync_playwright() as p:')[0])
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']);q=b.new_page(viewport={'width':1600,'height':980});errors=[];q.on('pageerror',lambda e:errors.append(e.stack))
+ def route(r):
+  path=assets/r.request.url.split('https://electest.local/')[1].split('?')[0]
+  if path.is_file() and path.resolve().is_relative_to(assets.resolve()):r.fulfill(path=str(path))
+  else:r.abort()
+ q.route('https://electest.local/**',route);q.add_init_script(bootstrap);q.goto('https://electest.local/index.html');q.wait_for_timeout(200)
+ def bottom(selector):
+  q.wait_for_timeout(100)
+  assert q.locator(selector).evaluate('(e)=>e.clientHeight>0 && e.scrollHeight-e.clientHeight-e.scrollTop<3'),selector
+ q.click('#uart [data-expand]');q.evaluate('testPush({serialRxHex:Array(2000).fill("41 0D 0A").join(" "),serialRxTotal:6000})');bottom('#serial-log')
+ q.locator('#serial-log').evaluate('(e)=>e.scrollTop=0');q.evaluate('testPush({serialRxTotal:6003})');bottom('#serial-log');q.click('#uart [data-expand]')
+ q.click('#measurement-sheet-tab')
+ q.evaluate('''(()=>{const g=testState.groups.at(-1);g.points=Array.from({length:150},(_,i)=>({index:i+1,x:String(i),y:i/10}));testPush({groups:testState.groups,allGroups:testState.groups,points:g.points})})()''')
+ bottom('#measurement-sheet .measurement-scroll')
+ q.click('#chart [data-expand]');bottom('#measurement-sheet .measurement-scroll')
+ q.locator('#measurement-sheet .measurement-scroll').evaluate('(e)=>e.scrollTop=0')
+ q.evaluate('''(()=>{const g=testState.groups.at(-1);g.points.push({index:151,x:"150",y:15});testPush({groups:testState.groups,allGroups:testState.groups,points:g.points})})()''');bottom('#measurement-sheet .measurement-scroll')
+ q.locator('#measurement-sheet .measurement-scroll').evaluate('(e)=>e.scrollTop=0');q.evaluate('testPush({})');q.wait_for_timeout(80);assert q.locator('#measurement-sheet .measurement-scroll').evaluate('(e)=>e.scrollTop')==0
+ q.click('#chart-combined-tab');bottom('#measurement-sheet .measurement-scroll')
+ q.click('#measurement-all-tab');bottom('#measurement-all-view .measurement-scroll')
+ assert not errors,errors;b.close()
+print('PASS live serial receive including identical payload/new total, current sheet in main/fullscreen, new samples and all-group sheet follow latest data')
