@@ -3,6 +3,11 @@
 (() => {
  const format=document.querySelector('#code [data-action=format]');format.removeAttribute('data-workspace-secondary');format.lastChild.textContent='格式刷';format.setAttribute('aria-label','格式刷');
  const trash=document.querySelector('#recipe [data-action=delete-row]'),area=document.querySelector('.recipe-command-area');area.append(trash);trash.classList.add('recipe-delete-separated');
+ // One ordered toolbar in both main and expanded layouts, retaining the original handlers.
+ const edit=area.querySelector('.recipe-edit-toolbar'),run=area.querySelector('.recipe-run-controls'),tail=document.createElement('div');tail.className='recipe-toolbar recipe-edit-toolbar recipe-arrange-tools';
+ const button=selector=>document.querySelector('#recipe '+selector),step=run.querySelector('[data-action=step]');step.lastChild.textContent='单步运行';
+ const leading=[button('#recipe-format'),button('[data-action=import]'),button('[data-action=export-recipe]')],trailing=[button('[data-action=add]'),button('[data-action=up]'),button('[data-action=down]'),button('#bold-recipe'),button('#italic-recipe')];
+ edit.replaceChildren(...leading);run.replaceChildren(button('#run-head'),button('#run-current'),step,button('#recipe-pause-toggle'),button('#native-stop'));tail.append(...trailing);area.replaceChildren(edit,run,tail,trash);
  const receive=document.querySelector('.serial-receive'),heading=receive.firstElementChild,tools=receive.querySelector('.serial-receive-toolbar');heading.classList.add('receive-title-tools');heading.append(tools);
  const gray=document.getElementById('gray').closest('fieldset'),bottom=document.querySelector('#patterns .pattern-bottom'),back=document.getElementById('back'),apply=document.getElementById('apply-back');
  const pair=document.createElement('div');pair.className='pattern-gray-back';gray.before(pair);pair.append(gray);

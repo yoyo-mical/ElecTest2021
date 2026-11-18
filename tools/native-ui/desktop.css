@@ -44,3 +44,4 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 #results-export-menu{min-width:280px;max-width:min(430px,calc(100vw - 40px));gap:8px;padding:12px}#results-export-groups{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}#results-export-menu label{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.5;white-space:normal}#results-export-menu input[type=checkbox]{width:15px;height:15px;flex:0 0 auto}#results-export-count{font-size:11px;color:var(--theme-muted)}
 /* Four decimal places in Lv must remain readable in compact and expanded cards. */
 #lv{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+#recipe .recipe-command-area .recipe-run-controls{margin-left:0}#recipe .recipe-arrange-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}

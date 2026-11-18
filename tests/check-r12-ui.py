@@ -19,6 +19,10 @@ with sync_playwright() as p:
  q.evaluate('testPush({fields:{...testState.fields,"serial.port":"COM123"},choices:{...testState.choices,"serial.port":["COM123"]}})')
  status=q.locator('#serial-state');assert status.inner_text()=='已连接 · COM123';assert status.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
  trash=q.locator('#recipe [data-action=delete-row]').bounding_box();step=q.locator('.recipe-run-controls [data-action=step]').bounding_box();assert trash['x']>step['x']+step['width']
+ expected_order=['recipe-format','import','export-recipe','run-head','run-current','step','recipe-pause-toggle','native-stop','add','up','down','bold-recipe','italic-recipe','delete-row']
+ def toolbar_order():return q.locator('#recipe .recipe-command-area button').evaluate_all('(nodes)=>nodes.map(e=>e.id||e.dataset.action)')
+ assert toolbar_order()==expected_order
+ q.click('#recipe [data-expand]');assert toolbar_order()==expected_order;q.click('#recipe [data-expand]')
  q.screenshot(path=str(out/'01-main.png'))
  # Selected table rectangle and Ctrl+C transfer data through the native clipboard operation.
  q.click('#chart [data-expand]');q.click('#measurement-sheet-tab');q.locator('#measurement-sheet button',has_text='复制全部').click();q.wait_for_timeout(30)
