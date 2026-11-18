@@ -11,7 +11,15 @@ with sync_playwright() as p:
  def bottom(selector):
   q.wait_for_timeout(100)
   assert q.locator(selector).evaluate('(e)=>e.clientHeight>0 && e.scrollHeight-e.clientHeight-e.scrollTop<3'),selector
- q.click('#uart [data-expand]');q.evaluate('testPush({serialRxHex:Array(2000).fill("41 0D 0A").join(" "),serialRxTotal:6000})');bottom('#serial-log')
+ q.click('#uart [data-expand]')
+ for width in [1280,1600]:
+  q.set_viewport_size({'width':width,'height':980})
+  for scale in ['standard','large']:
+   q.select_option('#font-scale',scale);q.wait_for_timeout(80)
+   assert q.locator('#uart [data-expand]').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), 'restore label must fit button'
+   assert q.locator('#serial-dot').bounding_box()['x']+q.locator('#serial-dot').bounding_box()['width']<=q.locator('#uart [data-expand]').bounding_box()['x'], 'status dot must not overlap restore button'
+ q.select_option('#font-scale','standard')
+ q.evaluate('testPush({serialRxHex:Array(2000).fill("41 0D 0A").join(" "),serialRxTotal:6000})');bottom('#serial-log')
  q.locator('#serial-log').evaluate('(e)=>e.scrollTop=0');q.evaluate('testPush({serialRxTotal:6003})');bottom('#serial-log');q.click('#uart [data-expand]')
  q.click('#measurement-sheet-tab')
  q.evaluate('''(()=>{const g=testState.groups.at(-1);g.points=Array.from({length:150},(_,i)=>({index:i+1,x:String(i),y:i/10}));testPush({groups:testState.groups,allGroups:testState.groups,points:g.points})})()''')

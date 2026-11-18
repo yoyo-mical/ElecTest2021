@@ -36,3 +36,7 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 .topbar .top-right{flex:0 0 auto}
 /* Measurement tables follow the interface font, including CJK fallback and user font scaling. */
 #chart .measurement-scroll th,#chart .measurement-scroll td,#results-point-table th,#results-point-table td{font-family:inherit;font-variant-numeric:tabular-nums}
+/* Restore buttons include a text label in full-panel mode; do not retain compact icon width. */
+#uart.expanded .panel-actions [data-expand]{width:auto;min-width:max-content;flex:0 0 auto;padding:5px 10px;gap:6px}
+#uart.expanded .panel-actions{gap:8px;flex-shrink:0}
+#uart.expanded .panel-actions .expanded-restore-label{white-space:nowrap}
