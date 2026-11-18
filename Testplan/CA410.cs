@@ -130,7 +130,7 @@ namespace Testplan
             {
                 Measurement();                 
                 if (!AppLicense.AllowOperation()) return;
-                Ca_Lv.Text = Convert.ToString(Lv);
+                Ca_Lv.Text = Lv.ToString("F4");
                 Ca_sx.Text = Convert.ToString(sx);
                 Ca_sy.Text = Convert.ToString(sy);
                 Ca_X.Text = Convert.ToString(X);
@@ -306,10 +306,7 @@ namespace Testplan
             GetErrorMessage(objProbe.get_Z(ref Z));
 
 
-            //LvValue = Lv;
-            Lv = Math.Round(Lv, 2);
-            // Retain the SDK coordinate precision for the CIE view.
-            // Retain the SDK coordinate precision for the CIE view.
+            // Preserve the SDK luminance and chromaticity precision; round only for display.
             X= Math.Round(X, 2);
             Y= Math.Round(Y, 2);
             Z=Math.Round(Z, 2);

@@ -10,7 +10,7 @@ with sync_playwright() as p:
   else:r.abort()
  q.route('https://electest.local/**',route);q.add_init_script(bootstrap);q.goto('https://electest.local/index.html');q.wait_for_timeout(300)
  q.evaluate('testState.groups.forEach((g,i)=>Object.assign(g,{completed:true,displayNumber:i+1,batch:1}));testPush({readings:{...testState.readings,lv:"12.3456",sx:"0.312345",sy:"0.329123"}})')
- assert q.locator('#lv').inner_text()=='12.35';assert q.locator('[data-reading=sx]').inner_text()=='0.3123'
+ assert q.locator('#lv').inner_text()=='12.3456';assert q.locator('[data-reading=sx]').inner_text()=='0.3123'
  fmt=q.locator('#code [data-action=format]');assert fmt.is_visible() and '格式刷' in fmt.inner_text()
  q.fill('#editor','//VCOM\n  \nA 0 VCOM\n\n//ENDVCOM');fmt.click();assert q.locator('#editor').input_value()=='//VCOM\nA 0 VCOM\n//ENDVCOM'
  gray=q.locator('#gray').bounding_box();back=q.locator('#back').bounding_box();assert abs(gray['y']-back['y'])<3
@@ -52,5 +52,12 @@ with sync_playwright() as p:
  for theme in ['blue','dark','warm','graphite']:
   q.select_option('#theme',theme);q.screenshot(path=str(out/('main-'+theme+'.png')))
  q.select_option('#theme','blue');q.select_option('#font-scale','large');assert fmt.is_visible();assert q.locator('#back').is_visible();q.wait_for_timeout(50);assert q.locator('#serial-state').evaluate('(e)=>e.getBoundingClientRect().right<=e.nextElementSibling.getBoundingClientRect().left+1');q.select_option('#font-scale','standard')
+ # Brightness uses four decimals, independent of the four-significant-digit xy display.
+ q.evaluate('testPush({readings:{...testState.readings,lv:"361.712345678"}})');q.wait_for_timeout(60);assert q.locator('#lv').inner_text()=='361.7123'
+ for font in ['standard','large']:
+  q.select_option('#font-scale',font);q.wait_for_timeout(80);assert q.locator('#lv').evaluate('(e)=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width<=e.clientWidth+1}')
+ q.click('#ca [data-expand]');q.wait_for_timeout(80);assert q.locator('#lv').inner_text()=='361.7123';q.click('#ca [data-expand]')
+ q.evaluate('testPush({readings:{...testState.readings,lv:"361.7"}})');assert q.locator('#lv').inner_text()=='361.7000'
+ q.select_option('#font-scale','standard')
  assert not errors,errors;b.close()
-print('PASS r12 format/blank rows, Gray/Back, compact status, delete position, four significant digits, rectangle/all/keyboard copy, grouped CSV entry, multi-chart and overlay minima, follow-latest RX, active/finished group controls, dark rich-text contrast; fixture-only screenshots')
+print('PASS r12 format/blank rows, Gray/Back, compact status, delete position, four-decimal luminance and significant-digit xy, rectangle/all/keyboard copy, grouped CSV entry, multi-chart and overlay minima, follow-latest RX, active/finished group controls, dark rich-text contrast; fixture-only screenshots')

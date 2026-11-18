@@ -5,6 +5,14 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 using Testplan;
+// Test-only dynamic SDK fixture; no hardware driver or production fallback is introduced.
+public class LuminanceSdkFixture {
+    public int put_ChannelNO(int channel){return 0;}public int put_DisplayMode(int mode){return 0;}public int Measure(){return 0;}
+    public int get_Lv(ref double value){value=361.712345678;return 0;}
+    public int get_sx(ref double value){value=.31234567;return 0;}public int get_sy(ref double value){value=.32912345;return 0;}
+    public int get_X(ref double value){value=1;return 0;}public int get_Y(ref double value){value=1;return 0;}public int get_Z(ref double value){value=1;return 0;}
+    public int get_FlckrJEITA(ref double value){value=-22.123456;return 0;}public int get_FlckrFMA(ref double value){value=.123456;return 0;}
+}
 class WebBackendChecks {
     static int count;
     static void Await(System.Threading.Tasks.Task task){while(!task.IsCompleted){Application.DoEvents();System.Threading.Thread.Sleep(1);}task.GetAwaiter().GetResult();}
@@ -69,6 +77,10 @@ class WebBackendChecks {
             var state=backend.Snapshot();Check(state.authorized&&state.points.Count==0&&state.script==""&&state.recipe=="","backend starts without seeded scripts, curves or recipes");
             Check(state.readings.Values.All(v=>string.IsNullOrEmpty(v)),"unmeasured instrument fields are empty");
             Check(state.choices["recipe.item"].Length==16,"all original recipe item choices exposed");
+            var sdkFields=typeof(CA410).GetFields(BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Static).Where(f=>f.FieldType==typeof(object)).ToArray();var sdkBefore=sdkFields.ToDictionary(f=>f,f=>f.GetValue(null));
+            try{foreach(var field in sdkFields)field.SetValue(null,new LuminanceSdkFixture());CA410.Measurement();
+                Check(CA410.Lv==361.712345678&&backend.Snapshot().readings["lv"]=="361.712345678","SDK luminance retains all returned decimals through native measurement and bridge publication");
+            }finally{foreach(var field in sdkFields)field.SetValue(null,sdkBefore[field]);}
             var edit=Request("set",new Dictionary<string,string>{{"arm.script","//VGH\n 01 VGH\n//ENDVGH"},{"recipe.delay","2"}});edit.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="  Delay 1  \n",bold=true,color="#123456"}};
             var reply=backend.Execute(edit);Check(reply.state.script.Contains("01 VGH")&&reply.state.recipe.Contains("Delay 1"),"browser editor data reaches original C# editors");
             var format=Request("recipe.format");format.args.selectionStart=0;reply=backend.Execute(format);Check(reply.state.recipe.Trim()=="Delay 1","format delegates to original recipe handler");Check(reply.recipeRuns!=null,"native rich text can return as safe runs");

@@ -10,6 +10,9 @@ mono=os.environ.get('MONO','mono');mcs=os.environ.get('MCS_EXE','/workspace/.ele
 # Disposable copy replaces unavailable SDK object dispatch with dynamic. Never shipped.
 ca=(src/'CA410.cs').read_text(encoding='utf-8-sig')
 ca=re.sub(r'static CASDK2\w+ (obj\w+);',r'static dynamic \1;',ca)
+# Keep error handling statically bound after replacing SDK objects with dynamic.
+# This avoids obfuscation renaming the private helper used by the disposable fixture.
+ca=ca.replace('GetErrorMessage(obj','GetErrorMessage((int)obj')
 (out/'CA410.compile-only.cs').write_text(ca)
 (out/'Sdk.compile-only.cs').write_text('''namespace CASDK2 {
  public class CASDK2Ca200 { public CASDK2Ca200(){throw new System.NotSupportedException("SDK test substitute; hardware unavailable");} }

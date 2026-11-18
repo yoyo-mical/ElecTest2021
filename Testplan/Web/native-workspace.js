@@ -28,8 +28,11 @@
  edit.querySelector('[data-action=import]').lastChild.textContent='导入配方';edit.querySelector('[data-action=export-recipe]').lastChild.textContent='导出配方';
  $('#code [data-action=download]').lastChild.textContent='Run Code';const target=document.createElement('span');target.id='arm-send-target';$('#code .code-footer').insertBefore(target,$('#line-count'));
  const exit=document.createElement('button');exit.id='app-exit';exit.textContent='退出';exit.onclick=safe(()=>native('exit'));$('.top-right').append(exit);
+ let lvFitQueued=false;
+ function fitLuminance(){if(lvFitQueued)return;lvFitQueued=true;requestAnimationFrame(()=>{lvFitQueued=false;const value=$('#lv');if(!value.clientWidth)return;value.style.removeProperty('font-size');const natural=parseFloat(getComputedStyle(value).fontSize),range=document.createRange();range.selectNodeContents(value);const width=range.getBoundingClientRect().width;if(width>value.clientWidth&&width>0)value.style.setProperty('font-size',Math.max(12,natural*(value.clientWidth-2)/width)+'px','important');});}
+ new ResizeObserver(fitLuminance).observe($('#lv').parentElement);addEventListener('electest:font-scale',fitLuminance);
  function render(){
-  renderRx();
+  renderRx();fitLuminance();
   const busy=!!state?.busy,authorized=!!state?.authorized,patternReady=!!state?.runningRecipe&&!!state?.paused&&!!state?.pauseRequested;
   for(const button of $$('[data-action],#run-head,#run-current,#recipe-format,#choose-control-file,#bold-recipe,#italic-recipe,.pattern-card'))button.disabled=!authorized||busy&&!(patternReady&&button.classList.contains('pattern-card'))&&!['pause','reset','goto'].includes(button.dataset.action);
   for(const [key,input]of fields)if(key.startsWith('pattern.'))input.disabled=!authorized||busy&&!patternReady||state?.enabled?.[key]===false;
