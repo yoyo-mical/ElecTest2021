@@ -143,6 +143,10 @@ namespace Testplan {
                     await SaveResultSnapshot(csv);Post(new WebReply{id=request.id,ok=true,state=State()});return;
                 }
                 if(WorkspaceBackend.ResultEdit(request.operation)){Post(backend.Execute(request));return;}
+                if(backend.Busy&&WorkspaceBackend.IsPatternOperation(request.operation)){
+                    var pausedRequest=request;
+                    BeginInvoke(new Action(()=>{if(closed)return;try{Post(backend.ExecutePausedPattern(pausedRequest));}catch(Exception ex){Post(new WebReply{id=pausedRequest.id,ok=false,error=ex.Message,state=State()});}}));return;
+                }
                 if(operationQueued||backend.Busy)throw new InvalidOperationException("当前操作仍在执行，请先停止或等待返回。");
                 // Unwind WebView2's message callback before running legacy STA code.
                 // DoEvents in the original flow can then deliver later stop messages.

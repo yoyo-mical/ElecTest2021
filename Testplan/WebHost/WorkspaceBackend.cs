@@ -94,11 +94,25 @@ namespace Testplan {
             state.groups.AddRange(results.Snapshot());state.allGroups.AddRange(results.Snapshot(true));
             return state;
         }
+        internal static bool IsPatternOperation(string operation){return new[]{"pattern.select","pattern.preset","pattern.rgb","pattern.gray","pattern.back"}.Contains(operation);}
+        internal WebReply ExecutePausedPattern(WebRequest request){
+            AppLicense.Ensure();if(disposed)throw new ObjectDisposedException("WorkspaceBackend");
+            if(!IsPatternOperation(request.operation)||!Busy||!RunningRecipe||!recipe.WebPauseRequested||!recipe.WebPaused)throw new InvalidOperationException("请等待配方进入暂停状态后再切换图案。");
+            if(!UART.isOpen||!UART.sp.IsOpen)throw new InvalidOperationException("串口未连接，不能切换图案。");
+            var args=request.args??new WebArguments();
+            var allowed=request.operation=="pattern.rgb"?new[]{"pattern.red","pattern.green","pattern.blue"}:request.operation=="pattern.gray"?new[]{"pattern.gray"}:request.operation=="pattern.back"?new[]{"pattern.back"}:new string[0];
+            if(args.fields!=null&&args.fields.Keys.Any(key=>!allowed.Contains(key)))throw new InvalidOperationException("暂停时切图只能修改对应的图案参数。");
+            var patternState=new WebState();pattern.WebRead(patternState);
+            if(allowed.Any(key=>patternState.enabled.ContainsKey(key)&&!patternState.enabled[key]))throw new InvalidOperationException("当前图案不支持此参数，请先选择对应图案。");
+            pattern.WebApply(args.fields);pattern.WebAction(request.operation,args);
+            return new WebReply{id=request.id,ok=true,state=Snapshot()};
+        }
         internal WebReply Execute(WebRequest request){
             AppLicense.Ensure();if(disposed)throw new ObjectDisposedException("WorkspaceBackend");
             var operation=request.operation;
             if(!Operations.Contains(operation))throw new InvalidOperationException("未允许的本机操作。");
             if(ResultEdit(operation))return EditResults(request);
+            if(Busy&&IsPatternOperation(operation))return ExecutePausedPattern(request);
             if(Busy&&operation!="state")throw new InvalidOperationException("配方或设备操作进行中，请先停止后再修改。");
             if(operation=="state")return new WebReply{id=request.id,ok=true,state=Snapshot()};
             var args=request.args??new WebArguments();

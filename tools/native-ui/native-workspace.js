@@ -30,13 +30,14 @@
  const exit=document.createElement('button');exit.id='app-exit';exit.textContent='退出';exit.onclick=safe(()=>native('exit'));$('.top-right').append(exit);
  function render(){
   renderRx();
-  const busy=!!state?.busy,authorized=!!state?.authorized;
-  for(const button of $$('[data-action],#run-head,#run-current,#recipe-format,#choose-control-file,#bold-recipe,#italic-recipe,.pattern-card'))button.disabled=!authorized||busy&&!['pause','reset','goto'].includes(button.dataset.action);
+  const busy=!!state?.busy,authorized=!!state?.authorized,patternReady=!!state?.runningRecipe&&!!state?.paused&&!!state?.pauseRequested;
+  for(const button of $$('[data-action],#run-head,#run-current,#recipe-format,#choose-control-file,#bold-recipe,#italic-recipe,.pattern-card'))button.disabled=!authorized||busy&&!(patternReady&&button.classList.contains('pattern-card'))&&!['pause','reset','goto'].includes(button.dataset.action);
+  for(const [key,input]of fields)if(key.startsWith('pattern.'))input.disabled=!authorized||busy&&!patternReady||state?.enabled?.[key]===false;
   pause.disabled=!state?.runningRecipe;pause.dataset.action=state?.pauseRequested?'resume':'pause';pause.lastChild.textContent=state?.pauseRequested?'继续':'暂停';pause.onclick=safe(()=>command(state?.pauseRequested?'resume':'pause'));stop.disabled=!busy;
 
   for(const input of $$('input[name=encoding],input[name=mode]'))input.disabled=busy;
   $('#send-ending').disabled=busy||sendMode()==='HEX';
-  for(const [id,key]of [['apply-rgb','red'],['apply-gray','gray'],['apply-back','back']])$('#'+id).disabled=!authorized||busy||state?.enabled?.['pattern.'+key]===false;
+  for(const [id,key]of [['apply-rgb','red'],['apply-gray','gray'],['apply-back','back']])$('#'+id).disabled=!authorized||busy&&!patternReady||state?.enabled?.['pattern.'+key]===false;
   $('#ca-connect').classList.toggle('is-connected',!!state?.meterConnected);$('#ca-connect').setAttribute('aria-pressed',String(!!state?.meterConnected));
   target.textContent=state?.serialConnected?'目标：'+state.fields['serial.port']:'目标：串口未连接';
 

@@ -48,6 +48,15 @@ with sync_playwright() as p:
  assert not any(k.startswith('arm.') for k in q.evaluate('testRequests.at(-1).args.fields'))
  # Pause is a single native operation; same button becomes resume, not a second button.
  q.evaluate('testPush({busy:true,runningRecipe:true})');q.click('#recipe-pause-toggle');q.wait_for_timeout(70);assert q.evaluate('testRequests.at(-1).operation')=='pause';assert '继续' in q.locator('#recipe-pause-toggle').inner_text();q.click('#recipe-pause-toggle');q.wait_for_timeout(70);assert q.evaluate('testRequests.at(-1).operation')=='resume';q.evaluate('testPush({busy:false,runningRecipe:false,pauseRequested:false,paused:false})')
+ # Pattern controls unlock only after the recipe acknowledges its pause checkpoint.
+ q.evaluate('testPush({busy:true,runningRecipe:true,pauseRequested:true,paused:false})');assert q.locator('#apply-gray').is_disabled();assert q.locator('#patterns .pattern-card').first.is_disabled()
+ q.evaluate('testPush({paused:true})');assert not q.locator('#apply-rgb').is_disabled();assert not q.locator('#gray').is_disabled();assert not q.locator('#patterns .pattern-card').first.is_disabled();assert q.locator('#code [data-action=download]').is_disabled()
+ q.evaluate('recipeDirty=true');q.fill('#red','12');q.fill('#green','34');q.fill('#blue','56');q.click('#apply-rgb');q.wait_for_timeout(50)
+ assert q.evaluate('testRequests.at(-1).operation')=='pattern.rgb';assert set(q.evaluate('Object.keys(testRequests.at(-1).args.fields)'))=={'pattern.red','pattern.green','pattern.blue'}
+ assert q.evaluate('testRequests.at(-1).args.recipeRuns===undefined && recipeDirty && state.paused && state.pauseRequested && state.runningRecipe && state.busy')
+ q.locator('#patterns .pattern-card').first.click();q.wait_for_timeout(50);assert q.evaluate('testRequests.at(-1).operation')=='pattern.select'
+ q.evaluate('recipeDirty=false;testPush({busy:true,runningRecipe:true,pauseRequested:false,paused:false})');assert q.locator('#apply-rgb').is_disabled()
+ q.evaluate('testPush({busy:false,runningRecipe:false})')
  for theme in ['dark','warm','graphite']:
   q.select_option('#theme',theme);q.wait_for_timeout(200);q.screenshot(path=str(out/('main-'+theme+'.png')))
  q.select_option('#theme','blue');q.select_option('#font-scale','large');assert q.locator('#app').get_attribute('data-ui-font')=='large';q.select_option('#font-scale','standard')

@@ -29,6 +29,27 @@ class WebBackendChecks {
             Check(UART.isHex,"manual ASCII does not change original device HEX mode");
             foreach(var id in Pattern.WebPresetCommands.Keys.OrderBy(x=>x,StringComparer.Ordinal)){var preset=Request("pattern.preset");preset.args.pattern=id;backend.Execute(preset);}
             var bar255=Request("pattern.select");bar255.args.pattern="pictureBox13";backend.Execute(bar255);
+            var starting=Testplan.Control.WebMeasurementStarting;
+            Testplan.Control.WebMeasurementStarting=test=>{
+                Denied(()=>backend.Execute(Request("pattern.gray",new Dictionary<string,string>{{"pattern.gray","0"}})),"running recipe rejects manual pattern changes before pause");
+                backend.Pause(true);Denied(()=>backend.Execute(Request("pattern.gray")),"pause request alone does not allow pattern writes before checkpoint acknowledgement");
+                Exception failure=null;
+                using(var timer=new Timer{Interval=25}){timer.Tick+=(s,e)=>{timer.Stop();try{
+                    var frozen=backend.Snapshot();Check(frozen.busy&&frozen.runningRecipe&&frozen.paused&&frozen.pauseRequested,"manual pattern test enters the actual cooperative pause loop");
+                    var preset=Request("pattern.preset");preset.args.pattern="preset.gray32";var switched=backend.Execute(preset).state;
+                    Check(switched.paused&&switched.pauseRequested&&switched.runningRecipe&&switched.busy&&switched.currentLine==frozen.currentLine&&switched.currentRunId==frozen.currentRunId,"paused preset write preserves pause, recipe cursor and measurement group");
+                    Denied(()=>backend.Execute(Request("pattern.rgb")),"paused pattern operations respect the selected pattern parameter availability");
+                    var white=Request("pattern.select");white.args.pattern="pictureBox10";backend.Execute(white);
+                    var rgb=Request("pattern.rgb",new Dictionary<string,string>{{"pattern.red","12"},{"pattern.green","34"},{"pattern.blue","56"}});backend.Execute(rgb);
+                    backend.Execute(Request("pattern.gray",new Dictionary<string,string>{{"pattern.gray","0"}}));
+                    var hostile=Request("pattern.gray",new Dictionary<string,string>{{"arm.script","changed"}});Denied(()=>backend.Execute(hostile),"paused pattern request rejects unrelated script fields");
+                    Denied(()=>backend.Execute(Request("arm.download")),"Run Code remains blocked while recipe is paused");
+                    Check(backend.Snapshot().script==frozen.script&&backend.Snapshot().recipe==frozen.recipe&&backend.Snapshot().points.Count==frozen.points.Count,"manual paused pattern controls do not edit script, recipe or acquire samples");
+                }catch(Exception ex){failure=ex;}finally{backend.Pause(false);}};timer.Start();Testplan.Control.WebDelayCheckpoint();}
+                if(failure!=null)throw failure;throw new InvalidOperationException("paused-pattern fixture complete");
+            };
+            try{var run=Request("recipe.run");run.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="Flicker"}};try{backend.Execute(run);}catch(InvalidOperationException ex){if(ex.Message!="paused-pattern fixture complete")throw;}}
+            finally{Testplan.Control.WebMeasurementStarting=starting;}
             var unsupported=Request("pattern.preset");unsupported.args.pattern="preset.frame75white";Denied(()=>backend.Execute(unsupported),"preview-only three-quarter frame cannot send invented bytes");
         } finally {UART.isOpen=false;UART.sp.Close();}
     }
