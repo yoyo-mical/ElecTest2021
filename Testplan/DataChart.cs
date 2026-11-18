@@ -38,7 +38,7 @@ namespace Testplan
             series.BorderWidth = 2;
             series.Color = WorkspaceStyle.Accent;
             series.LegendText = "";
-            foreach(ChartArea area in chart1.ChartAreas){area.AxisX.Title=CurrentTest=="Gamma"?"采样序号":"参数码值（HEX 标签）";area.AxisY.Title=CurrentTest=="VCOM"?(CA410.FMAcheck=="true"?"FMA · %":"JEITA · dB"):"Lv · cd/m²";}
+            foreach(ChartArea area in chart1.ChartAreas){area.AxisX.Title=CurrentTest=="Gamma"?"灰阶（0–255）":"参数码值（HEX 标签）";area.AxisY.Title=CurrentTest=="VCOM"?(CA410.FMAcheck=="true"?"FMA · %":"JEITA · dB"):"Lv · cd/m²";}
         }
 
         private void chartAdd(int i,string x,string y)

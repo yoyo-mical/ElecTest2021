@@ -34,7 +34,7 @@ internal static readonly string[] Entries = new string[] {
 "4dde53b99d12c47eea4992d8062cbac2d224f7d71fdd9199496c08509e11c9ad|native-serial-send-editor.js",
 "de5efce3d8a9cf98274896103577dc0998a617f2440457f153e665d0fd70719b|native-uart-tools.js",
 "d71c5471db5f2c12194a3267ffa8ceae0a0fe66e6a4652b5fde7752fc0b54a2d|native-workspace.js",
-"e2271a8d6807ff59a465cdaf0b935ad5a95378c84c9fc3558f6ff60bc0a8cef2|native.js",
+"fbc7373457c1a6d9a3b131dba720e146262cec0e1d65a3743cd9081315248377|native.js",
 "989f281bc7d43d1256179f9e4187dc318324bab48d4ad975da4165812139532f|panel-actions-chart.css",
 "a3d72df2feb360a961f76114abeb71ec49254c0f8b82305cdd711ad872e57332|panel-focus.css",
 "6d82cfd4f07c1f194008cea98e2ca4b91978a42cd94d05e7508528cb731e1706|panel-focus.js",

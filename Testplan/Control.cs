@@ -539,7 +539,7 @@ namespace Testplan
                          text = ARMCode.textstrControl;                  
                          itemNum = 1;
                         minFlicker = 0.00;
-                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
+                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                         for (int codeint = codestart; codeint <= codeend; codeint += codestep)
                         {
                             WebCheckpoint();
@@ -605,11 +605,10 @@ namespace Testplan
 
                         codestep = Convert.ToInt16(arrstr[1],16); steptime = Convert.ToInt16(arrstr[2]);
                         itemNum = 1;
-                        string itemStr = itemNum.ToString();
                         text = "AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48";
                         //armCodeSend(text);
-                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
-                        for (int codeint = 1; codeint <= 255; codeint += codestep)
+                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
+                        for (int codeint = 0; codeint <= 255; codeint += codestep)
                         {
                             WebCheckpoint();
                             if (ns1 == 1 && ns2 == 1 && ns3 == 1)
@@ -634,10 +633,9 @@ namespace Testplan
                             //datacontrol = Convert.ToString(itemNum);
 
                             ARMCode.fs.intintstrstrEdit(runStat, itemNum, codestr, datacontrol);
-                            DataChart.fs.intstrstrEdit(0, itemStr, datacontrol);
+                            DataChart.fs.intstrstrEdit(0, codestr, datacontrol);
 
                             itemNum = itemNum + 1;
-                            itemStr = itemNum.ToString();
                         }
                         runStat = runStat + 1;
                         break;
@@ -702,7 +700,7 @@ namespace Testplan
                         if (Lvset == 0)
                         {
                             ARMCode.fs.intstrEdit(runStat,str);
-                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
+                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                             Lvset = runStat;
                             itemNum = 1;
                             runStat = runStat + 1;
@@ -731,7 +729,7 @@ namespace Testplan
                         if (Flickerset == 0)
                         {
                             ARMCode.fs.intstrEdit(runStat, str);
-                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
+                            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
                             Flickerset = runStat;
                             itemNum = 1;
                             runStat = runStat + 1;
@@ -797,7 +795,7 @@ namespace Testplan
             ARMCode.fs.strEdit(interstr);
             text = ARMCode.textstrControl;
             itemNum = 1;
-            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(254/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
+            DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
 
             if (codestart < codeend)
             {

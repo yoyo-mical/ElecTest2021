@@ -58,7 +58,8 @@ class WebBackendChecks {
             var csv=backend.ChartCsv();Check(csv.Contains("\"10\",\"JEITA\",\"dB\",12.5")&&!csv.Contains("演示"),"current CSV contains exact original samples without interpolation or demo data");
             DataChart.fs.intstrstrEdit(0,"=malicious","7");Check(backend.ChartCsv().Contains("\"'=malicious\",\"JEITA\",\"dB\",7"),"CSV text labels are quoted and formula-safe");
             var encoded=WebJson.Encode(new WebReply{id="safe",ok=true,state=state});Check(WebJson.Decode<WebReply>(encoded).state.points[0].y==12.5,"JSON snapshot round-trip preserves sample");
-            DataChart.CurrentTest="Gamma";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"1","300");
+            DataChart.CurrentTest="Gamma";DataChart.fs.intEdit(0);DataChart.fs.intstrstrEdit(0,"0","0.01");
+            Check(backend.Snapshot().groups.Last().points[0].x=="0"&&backend.Snapshot().groups.Last().axisX=="灰阶（0–255）","Gamma preserves actual zero gray level and labels the gray axis");
             var archived=backend.Snapshot();Check(archived.groups.Count==2&&archived.groups[0].points[0].y==12.5&&archived.groups[1].testKey=="Gamma","new curve keeps previous real sample group and independent metadata");
             DataChart.CurrentTest="Delay";Check(backend.Snapshot().test=="Gamma","nonmeasurement recipe commands do not relabel previous curve");
             Check(WebJson.Decode<WebReply>(WebJson.Encode(new WebReply{state=archived})).state.groups[0].unit=="dB","group contract preserves real unit after serialization");
