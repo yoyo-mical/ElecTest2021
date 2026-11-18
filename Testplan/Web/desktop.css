@@ -45,3 +45,8 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 /* Four decimal places in Lv must remain readable in compact and expanded cards. */
 #lv{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
 #recipe .recipe-command-area .recipe-run-controls{margin-left:0}#recipe .recipe-arrange-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+/* Separate destructive cleanup from text styling; distinguish run and edit controls compactly. */
+#recipe:not(.expanded) .recipe-delete-separated{margin-left:auto!important;position:relative}
+#recipe:not(.expanded) .recipe-arrange-tools{margin-right:16px}
+#recipe .recipe-arrange-tools{border-left:1px solid var(--theme-border);padding-left:6px}
+#recipe .recipe-command-area{column-gap:6px}
