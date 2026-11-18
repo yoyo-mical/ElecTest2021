@@ -24,10 +24,15 @@ with sync_playwright() as p:
  q.click('#chart [data-expand]');q.click('#measurement-sheet-tab');q.locator('#measurement-sheet button',has_text='复制全部').click();q.wait_for_timeout(30)
  request=q.evaluate('testRequests.at(-1)');assert request['operation']=='clipboard.copy';assert '\t' in request['args']['text'] and '参数' in request['args']['text']
  q.evaluate('''(()=>{const t=document.getElementById('measurement-table');t.tBodies[0].rows[1].cells[1].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));t.tBodies[0].rows[3].cells[2].dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));document.dispatchEvent(new PointerEvent('pointerup'));})()''')
- q.locator('#measurement-sheet button',has_text='复制选中').click();q.wait_for_timeout(30);text=q.evaluate('testRequests.at(-1).args.text');assert len(text.splitlines())==4;assert '0x' not in text;assert '序号' not in text
+ q.locator('#measurement-sheet button',has_text='复制选中').click();q.wait_for_timeout(30);text=q.evaluate('testRequests.at(-1).args.text');assert len(text.splitlines())==3;assert '0x' not in text;assert '序号' not in text
  q.locator('#measurement-table').focus();q.keyboard.press('Control+c');q.wait_for_timeout(30);assert q.evaluate('testRequests.at(-1).args.text')==text
+ q.locator('#measurement-table tbody tr').nth(1).locator('td').nth(2).click();q.keyboard.press('Control+c');q.wait_for_timeout(50)
+ assert q.evaluate('testRequests.at(-1).args.text')==q.locator('#measurement-table tbody tr').nth(1).locator('td').nth(2).inner_text(), 'single clicked cell copies only its value without explicit focus or headers'
+
  q.click('#measurement-all-tab');q.locator('#measurement-all-view button',has_text='复制全部').click();q.wait_for_timeout(30);assert '第 1 组' in q.evaluate('testRequests.at(-1).args.text')
- q.click('#results-export');q.click('#results-export-blocks');q.wait_for_timeout(30);assert q.evaluate('testRequests.at(-1).args.scope')=='blocks'
+ q.click('#results-export');q.check('#results-export-select-all');q.uncheck('#results-export-select-all');assert q.locator('#results-export-selected').is_disabled()
+ q.check('#results-export-groups input[value="1"]');q.check('#results-export-groups input[value="3"]');q.click('#results-export-selected');q.wait_for_timeout(50);assert q.evaluate('testRequests.at(-1).args.scope')=='selected';assert q.evaluate('testRequests.at(-1).args.groupIds')==[1,3]
+
  q.click('[data-chart-view=gallery]');q.wait_for_timeout(80);assert q.locator('.result-minimum').count()==3;assert q.locator('.result-chart-card [data-minimum=true]').count()==3
  q.screenshot(path=str(out/'02-multichart-minima.png'));q.select_option('#result-layout','overlay');q.wait_for_timeout(50);assert q.locator('.result-overlay [data-minimum=true]').count()==3
  q.click('#chart [data-expand]')
@@ -36,6 +41,7 @@ with sync_playwright() as p:
  q.click('#rx-hex');q.wait_for_timeout(50);assert q.locator('#serial-log').evaluate('(e)=>e.scrollHeight-e.clientHeight-e.scrollTop<2');q.screenshot(path=str(out/'03-uart.png'));q.click('#uart [data-expand]')
  # Active group cannot be selected for deletion while finished ones remain usable.
  q.evaluate('testState.groups[2].completed=false;testState.allGroups=testState.groups;testPush({busy:true,runningRecipe:true})')
+ q.click('#results-export');assert q.locator('#results-export-groups input[value="3"]').is_disabled();q.check('#results-export-select-all');assert q.locator('#results-export-groups input:checked').count()==2;q.keyboard.press('Escape')
  q.click('#results-manage-tab');assert not q.locator('#results-group-table tbody tr').nth(0).locator('input').is_disabled();assert q.locator('#results-group-table tbody tr').nth(2).locator('input').is_disabled()
  q.locator('#results-group-table tbody tr').nth(0).locator('input').check();assert not q.locator('#results-delete-groups').is_disabled()
  q.locator('#results-select-groups').check();assert q.locator('#results-select-groups').is_checked();q.locator('#results-select-groups').uncheck();assert q.locator('#results-delete-groups').is_disabled()

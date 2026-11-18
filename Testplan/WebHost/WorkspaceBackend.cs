@@ -27,7 +27,7 @@ namespace Testplan {
         internal WorkspaceBackend(){
             AppLicense.Ensure();
             try{serial=new UART();meter=new CA410();arm=new ARMCode();recipe=new Control();pattern=new Pattern();
-                serial.WebInitialize();recipe.WebInitialize();ARMCode.WebResultsCsv=()=>results.Csv(null);
+                serial.WebInitialize();recipe.WebInitialize();ARMCode.WebResultsCsv=()=>MeasurementResults.BlockCsv(results.Snapshot());
                 // These subscriptions replace the native Chart display, not the measurement producer.
                 Control.WebMeasurementStarting=BeginMeasurement;Control.WebMeasurementFinished=EndMeasurement;
                 DataChart.fs.intevent+=ResetPoints;DataChart.fs.intstrstrevent+=AppendPoint;
@@ -40,8 +40,17 @@ namespace Testplan {
                 CompleteCurrent();Control.Flickerset=Control.Lvset=0;
             }
         }
-        internal void EndMeasurement(string test){if(test!="Flicker"&&test!="Lv")CompleteCurrent();}
-        private void ResetPoints(int series){AppLicense.Ensure();CompleteCurrent();points.Clear();
+        internal void EndMeasurement(string test){
+            // Non-measurement commands do not end Lv/Flicker sequences. Other tests keep their original boundaries.
+            if(currentGroup!=null&&(currentGroup.testKey=="Flicker"||currentGroup.testKey=="Lv")&&new[]{"Pattern","Delay","DelayMs","Position","Goto"}.Contains(test))return;
+            if(test!="Flicker"&&test!="Lv")CompleteCurrent();
+        }
+        private void ResetPoints(int series){AppLicense.Ensure();
+            var incoming=DataChart.CurrentTest??"";
+            if(currentGroup!=null&&!currentGroup.completed&&(incoming=="Lv"||incoming=="Flicker")&&currentGroup.testKey==incoming&&currentGroup.metric==MetricFor(incoming)&&!results.IsDeleted(currentGroup.runId)){
+                points.Clear();points.AddRange(currentGroup.points);return;
+            }
+            CompleteCurrent();points.Clear();
             if(renumberPending&&!results.Raw.Any(g=>!g.completed)){nextDisplay=0;batch++;renumberPending=false;}
             var test=DataChart.CurrentTest??"";var metric=MetricFor(test);
             currentGroup=new WebMeasurementGroup{runId=++nextGroup,displayNumber=++nextDisplay,batch=batch,completed=false,expectedCount=DataChart.ExpectedCount,testKey=test,title=test,metric=metric,unit=metric=="FMA"?"%":metric=="JEITA"?"dB":"cd/m²",hex=!(test=="Gamma"||test=="Lv"||test=="Flicker"),axisX=test=="Gamma"?"灰阶（0–255）":(test=="Lv"||test=="Flicker")?"采样序号":"参数码值（HEX）"};results.Raw.Add(currentGroup);
@@ -53,12 +62,18 @@ namespace Testplan {
         }
         internal static bool ResultEdit(string op){return op=="results.deleteGroups"||op=="results.deletePoints"||op=="results.undo";}
         internal string ExportSnapshot(WebArguments args){
-            AppLicense.Ensure();var groups=results.Snapshot().Where(g=>!Busy||g.completed).ToList();
-            if(args.scope!="all"&&args.scope!="blocks"){
-                if(Busy&&currentGroup!=null&&args.runId==currentGroup.runId&&!currentGroup.completed)throw new InvalidOperationException("当前组仍在采集，请选择已结束的组导出。");
-                groups=groups.Where(g=>g.runId==args.runId).ToList();
+            AppLicense.Ensure();var available=results.Snapshot();List<WebMeasurementGroup> groups;
+            if(args.scope=="selected"){
+                if(args.groupIds==null||args.groupIds.Length==0)throw new InvalidOperationException("请选择测量组。");
+                var ids=new HashSet<int>(args.groupIds);
+                if(ids.Any(id=>!available.Any(g=>g.runId==id)))throw new InvalidOperationException("所选测量组已不存在，请重新选择。");
+                groups=available.Where(g=>ids.Contains(g.runId)).ToList();
+                if(Busy&&groups.Any(g=>!g.completed))throw new InvalidOperationException("正在采集的组不能导出，请选择已结束的组。");
+            }else{
+                if(args.scope!="all"&&args.scope!="blocks"&&Busy&&available.Any(g=>g.runId==args.runId&&!g.completed))throw new InvalidOperationException("当前组仍在采集，请选择已结束的组导出。");
+                groups=available.Where(g=>(!Busy||g.completed)&&(args.scope=="all"||args.scope=="blocks"||g.runId==args.runId)).ToList();
             }
-            return args.scope=="blocks"?MeasurementResults.BlockCsv(groups):MeasurementResults.ToCsv(groups);
+            return MeasurementResults.BlockCsv(groups);
         }
         private WebReply EditResults(WebRequest request){
             var args=request.args??new WebArguments();
@@ -94,13 +109,13 @@ namespace Testplan {
             Busy=true;RunningRecipe=execution;UART.WebJournalSummary=execution;Control.WebExecuting=execution;
             try {
                 if(operation=="chart.export")ExportChart();
-                else if(operation=="results.export")SaveCsv(results.Csv(args.scope=="all"?(int?)null:args.runId),"ElecTest2026-results.csv");
+                else if(operation=="results.export")SaveCsv(ExportSnapshot(args),"ElecTest2026-results.csv");
                 else if(operation=="serial.logMode"){if(args.text!="detail"&&args.text!="summary"&&args.text!="off")throw new InvalidOperationException("日志模式无效。");UART.WebJournalMode=args.text;}
                 else if(operation=="serial.logExport")SaveCsv(UART.WebJournalCsv(),"ElecTest2026-serial-recent.csv");
                 else if(operation=="serial.send")serial.WebSend(args);
                 else if(operation.StartsWith("serial.",StringComparison.Ordinal))serial.WebAction(operation);
                 else if(operation.StartsWith("meter.",StringComparison.Ordinal))meter.WebAction(operation);
-                else if(operation.StartsWith("arm.",StringComparison.Ordinal)||operation.StartsWith("sheet.",StringComparison.Ordinal)){if(operation=="sheet.export")SaveCsv(results.Csv(null),"ElecTest2026-all-results.csv");else if(operation=="sheet.clear"){var ids=results.Snapshot().Select(g=>g.runId).ToArray();if(ids.Length>0)results.DeleteGroups(ids);}else arm.WebAction(operation,args);}
+                else if(operation.StartsWith("arm.",StringComparison.Ordinal)||operation.StartsWith("sheet.",StringComparison.Ordinal)){if(operation=="sheet.export")SaveCsv(ExportSnapshot(new WebArguments{scope="all"}),"ElecTest2026-all-results.csv");else if(operation=="sheet.clear"){var ids=results.Snapshot().Select(g=>g.runId).ToArray();if(ids.Length>0)results.DeleteGroups(ids);}else arm.WebAction(operation,args);}
                 else if(operation.StartsWith("recipe.",StringComparison.Ordinal))recipe.WebAction(operation,args);
                 else if(operation.StartsWith("pattern.",StringComparison.Ordinal))pattern.WebAction(operation,args);
                 else if(operation!="set")throw new InvalidOperationException("未允许的本机操作。");
@@ -116,7 +131,7 @@ namespace Testplan {
         internal string ChartCsv(){
             return results.Csv(currentGroup!=null?(int?)currentGroup.runId:null);
         }
-        private void ExportChart(){SaveCsv(ChartCsv(),"ElecTest2026-current.csv");}
+        private void ExportChart(){SaveCsv(ExportSnapshot(new WebArguments{runId=currentGroup!=null?currentGroup.runId:0}),"ElecTest2026-current.csv");}
         private static void SaveCsv(string content,string name){if(string.IsNullOrEmpty(content))throw new InvalidOperationException("没有可导出的数据。");using(var dialog=new SaveFileDialog{Filter="CSV files (*.csv)|*.csv",FileName=name,DefaultExt="csv",AddExtension=true})if(dialog.ShowDialog()==DialogResult.OK)File.WriteAllText(dialog.FileName,content,new UTF8Encoding(true));}
         // Stop/disconnect remain available even when the license is invalid.
         internal void Pause(bool pause){if(!RunningRecipe)throw new InvalidOperationException("当前没有运行中的配方。");recipe.WebSetPause(pause);}
