@@ -1,7 +1,7 @@
 """Package a flat verified component build into exactly three root entries."""
 from pathlib import Path
 import argparse,shutil,json,hashlib,zipfile
-p=argparse.ArgumentParser();p.add_argument('--components',type=Path,required=True);p.add_argument('--launcher',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--zip',dest='zip_path',type=Path);p.add_argument('--release-notes',type=Path,default=Path(__file__).resolve().parents[1]/'docs/DESKTOP-R8-20261116.md');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--components',type=Path,required=True);p.add_argument('--launcher',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--zip',dest='zip_path',type=Path);p.add_argument('--release-notes',type=Path,default=Path(__file__).resolve().parents[1]/'docs/DESKTOP-R13-20261118.md');a=p.parse_args()
 r=Path(__file__).resolve().parents[1];src=a.components.resolve();out=a.output.resolve();folder='程序及运行组件'
 if out.exists():raise SystemExit('Output must be a new directory')
 files=['ElecTest2026.exe','ElecTest2026.exe.config','Admesy.dll','CASDK2Net.dll','CASDK2.dll','CASDK2Calc.dll','CASDK2Comm.dll','CASDK2Socket.dll','CA200Srvr.dll','Interop.CA200SRVRLib.dll','libusbtmc.dll','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WeifenLuo.WinFormsUI.Docking.dll','WeifenLuo.WinFormsUI.Docking.ThemeVS2015.dll']
@@ -28,7 +28,8 @@ for file in (r/'tools/windows-diagnostics').iterdir():shutil.copy2(file,dst/file
 授权路径保存到根目录settings.json，启动检查后本次运行不重复校验。
 仍需.NET Framework4.8、WebView2 Runtime、原厂驱动以及VC++2015–2022和VC++2010的x86运行库。
 如有启动错误，可运行本目录START-DIAGNOSTIC.cmd；日志在%LOCALAPPDATA%\\ElecTest2026。
-本包同步HTML35：六面板完整布局与拖动、脚本模块和最新参数Run Code、配方校验及单按钮暂停继续、测量组选择删除撤销与多图叠加、44图案预览和受控发送、四主题及可调字号。3/4白框仅预览；黑白黑需设备验证。
+本包基于HTML35完整界面并同步r13：开机设备信息、Gamma从0扫描、Lv原始精度与4位小数、暂停切图、复选框选组统一并排导出、选区Ctrl+C无表头、实时滚动、配方顺序横轴、纯色RGB图标和22px标题。具体变化以本轮更新与验证.md为准。
+原有功能包含：六面板完整布局与拖动、脚本模块和最新参数Run Code、配方校验及单按钮暂停继续、测量组选择删除撤销与多图叠加、44图案预览和受控发送、四主题及可调字号。3/4白框仅预览；黑白黑需设备验证。
 新界面Delay毫秒使用DelayMs指令，旧Delay仍按秒；未导出数据仅在本次运行内存保留。
 2K/4K和跨屏清晰度、真实设备/启动/保存窗口仍需Windows本机验证。
 运行时保留主题和查看操作；支持安全边界暂停/继续和停止。正在执行的设备调用不被强行中断，需等待返回。

@@ -34,6 +34,6 @@ assert not (components/'settings.json').exists(),'Only root settings should be s
 assert not any(p.suffix.lower() in ['.pdb','.cs','.cpp','.c','.lib'] or p.name.lower().startswith('mapping') for p in root.rglob('*') if p.is_file())
 manifest=json.loads((components/'PACKAGE-INFO.json').read_text())
 for relative,h in manifest['files'].items():assert hashlib.sha256((root/relative).read_bytes()).hexdigest()==h
-print('PASS exactly 3 root entries, native x86 GUI entry, managed x86 main, identical 7-size icons, root-only settings, SHA256 manifest, no source/PDB/mapping')
+print('PASS exactly 3 root entries, native x86 GUI entry, managed x86 main, identical multi-size icons, root-only settings, SHA256 manifest, no source/PDB/mapping')
 
 subprocess.run(['python3',str(Path(__file__).with_name('check-desktop-ui-sync.py')),str(components/'Web')],check=True)

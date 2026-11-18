@@ -2,7 +2,7 @@
   "source": "ui/html35/index.html",
   "sha256": "5a8f89f263797ec7098dd9a813850809829a0f828c88f0ff3ae84aea8e4b39cf",
   "htmlVersion": 35,
-  "nativeRevision": "boot-info-source-20261117",
+  "nativeRevision": "desktop-r13-20261118",
   "htmlSourceCommit": "f04b6c1427e95640dbb71fbaa1851bb70064c2bd",
   "runtimeScripts": [
     "patterns.js",
@@ -44,5 +44,5 @@
   ],
   "sharedUiSource": "ui/html35 + tools/native-ui",
   "previewSimulationIncluded": false,
-  "packagingAuthorized": false
+  "packagingAuthorized": true
 }

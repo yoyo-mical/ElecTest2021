@@ -344,7 +344,7 @@ namespace Testplan
                   break;
 
                 case "Gamma":
-                    controlcodeBuilder.Append("Gamma "  +numericUpDown4.Value.ToString() + " "
+                    controlcodeBuilder.Append("Gamma "  +((int)numericUpDown4.Value).ToString("X",System.Globalization.CultureInfo.InvariantCulture) + " "
                      + numericUpDown5.Value.ToString() );
                     controlcode = controlcodeBuilder.ToString();
 
@@ -604,6 +604,7 @@ namespace Testplan
                         ARMCode.fs.intstrEdit(runStat, str);
 
                         codestep = Convert.ToInt16(arrstr[1],16); steptime = Convert.ToInt16(arrstr[2]);
+                        if(codestep<=0)throw new InvalidOperationException("Gamma步长必须大于0。");
                         itemNum = 1;
                         text = "AA 02 00 00 00 FF 00 FF 00 FF 0F 00 12 48";
                         //armCodeSend(text);
