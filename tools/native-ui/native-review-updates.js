@@ -16,6 +16,10 @@
  const uart=document.getElementById('uart');
  function connection(){const e=document.getElementById('serial-state');if(state?.serialConnected)e.textContent='已连接 · '+(state.fields?.['serial.port']||'');}
  addEventListener('native-state',connection);connection();
+ // Chart options use separate full-width rows instead of squeezing controls into one line.
+ const chartOptions=document.querySelector('#chart .chart-options');chartOptions.querySelector('summary').setAttribute('aria-label','图表设置');chartOptions.querySelector('summary').title='图表设置';chartOptions.querySelector('h3').textContent='图表设置';
+ const zoomRow=chartOptions.querySelector('.chart-tools>.row'),zoomLabel=document.createElement('span');zoomLabel.textContent='缩放';zoomRow.prepend(zoomLabel);document.getElementById('zoom-in').append(document.createTextNode('放大'));document.getElementById('zoom-out').append(document.createTextNode('还原'));
+ for(const info of chartOptions.querySelectorAll('.chart-foot,.chart-note'))info.hidden=true;
  // Rectangle selection uses stable row/column coordinates; it never removes points.
  for(const id of ['measurement-table','measurement-all-table']){
   const table=document.getElementById(id),bar=table.closest('.chart-measure-sheet').querySelector('.measurement-toolbar');let selection=null,dragging=false,moved=false;
