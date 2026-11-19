@@ -14,7 +14,7 @@ function bind(key,selector){const el=typeof selector==='string'?$(selector):sele
 const serialSelectors=$$('#uart .field select');['port','baud','bits','stop','parity'].forEach((name,i)=>bind('serial.'+name,serialSelectors[i]));
 bind('serial.send','#send-data');bind('arm.script','#editor');
 ['vgh','vgl','vcom','ckv','ckh','eq'].forEach((name,i)=>bind('arm.'+name,$$('.voltage input')[i]));
-for(const [name,selector] of Object.entries({item:'#item',preset:'#control-pattern',start:'#start-value',end:'#end-value',step:'#step-value',delay:'#delay-value',time:'#time-value',goto:'#goto-value',pattern:'#pattern-params',download:'#download-content',readPath:'#control-path',downcom:'#downcom'}))bind('recipe.'+name,selector);
+for(const [name,selector] of Object.entries({item:'#item',start:'#start-value',end:'#end-value',step:'#step-value',delay:'#delay-value',time:'#time-value',goto:'#goto-value',pattern:'#pattern-params',download:'#download-content',readPath:'#control-path',downcom:'#downcom'}))bind('recipe.'+name,selector);
 for(const name of ['red','green','blue','gray','back'])bind('pattern.'+name,'#'+name);
 const recipeHexFields=new Set(['recipe.start','recipe.end','recipe.step']);
 function recipeHexValue(value){const match=String(value??'').trim().match(/^(?:0x)?([0-9a-f]{1,2})$/i);return match?parseInt(match[1],16):NaN;}

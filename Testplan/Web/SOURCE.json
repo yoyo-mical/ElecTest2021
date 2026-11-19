@@ -39,6 +39,7 @@
     "measurement-manager.js",
     "result-group-view.js",
     "native-finish.js",
+    "native-recipe-patterns.js",
     "native-review-updates.js",
     "device-info.js",
     "appearance-menu.js"
