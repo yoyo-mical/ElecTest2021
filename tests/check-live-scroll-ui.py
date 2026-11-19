@@ -1,5 +1,6 @@
 """Native UI live receive/results scroll checks using test-only host state."""
 from pathlib import Path
+from ui_settings import select_setting
 exec((Path(__file__).parent/'check-web-ui.py').read_text().split('with sync_playwright() as p:')[0])
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']);q=b.new_page(viewport={'width':1600,'height':980});errors=[];q.on('pageerror',lambda e:errors.append(e.stack))
@@ -15,10 +16,10 @@ with sync_playwright() as p:
  for width in [1280,1600]:
   q.set_viewport_size({'width':width,'height':980})
   for scale in ['standard','large']:
-   q.select_option('#font-scale',scale);q.wait_for_timeout(80)
+   select_setting(q,'#font-scale',scale);q.wait_for_timeout(80)
    assert q.locator('#uart [data-expand]').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), 'restore label must fit button'
    assert q.locator('#serial-dot').bounding_box()['x']+q.locator('#serial-dot').bounding_box()['width']<=q.locator('#uart [data-expand]').bounding_box()['x'], 'status dot must not overlap restore button'
- q.select_option('#font-scale','standard')
+ select_setting(q,'#font-scale','standard')
  q.evaluate('testPush({serialRxHex:Array(2000).fill("41 0D 0A").join(" "),serialRxTotal:6000})');bottom('#serial-log')
  q.locator('#serial-log').evaluate('(e)=>e.scrollTop=0');q.evaluate('testPush({serialRxTotal:6003})');bottom('#serial-log');q.click('#uart [data-expand]')
  q.click('#measurement-sheet-tab')

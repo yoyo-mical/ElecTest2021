@@ -1,5 +1,6 @@
 """Generated native UI against actual native parser JSON fixtures; no hardware or WebView2 claim."""
 from pathlib import Path
+from ui_settings import select_setting
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -15,7 +16,7 @@ with sync_playwright() as p:
   if path.is_file() and path.resolve().is_relative_to(assets.resolve()):r.fulfill(path=str(path))
   else:r.abort()
  page.route('https://electest.local/**',route);page.add_init_script(namespace['bootstrap']);page.goto('https://electest.local/index.html');page.wait_for_timeout(200)
- page.select_option('#theme','dark');assert page.locator('.brand-app-icon').is_visible();assert page.locator('.brand').evaluate('(e)=>getComputedStyle(e).fontSize')=='22px';initial=page.evaluate('JSON.stringify([...fields].map(([k,e])=>[k,e.type==="checkbox"?e.checked:e.value]))');requests=page.evaluate('testRequests.length')
+ select_setting(page,'#theme','dark');assert page.locator('.brand-app-icon').is_visible();assert page.locator('.brand').evaluate('(e)=>getComputedStyle(e).fontSize')=='22px';initial=page.evaluate('JSON.stringify([...fields].map(([k,e])=>[k,e.type==="checkbox"?e.checked:e.value]))');requests=page.evaluate('testRequests.length')
  assert not page.locator('.boot-device-meta').is_visible();page.click('#device-info');assert page.locator('.device-info-dialog').is_visible()
  assert page.locator('.device-info-empty-title').inner_text()=='未读到设备信息';assert page.locator('.device-info-empty-message').inner_text()=='建议重启屏幕后再次读取。'
  page.screenshot(path=str(out/'01-empty-dark.png'));page.keyboard.press('Escape');assert page.locator('.device-info-dialog').count()==0;assert page.locator('#device-info').evaluate('(e)=>e===document.activeElement')
@@ -56,9 +57,9 @@ with sync_playwright() as p:
  disconnected={**a,'revision':4,'session':2,'connected':False};page.evaluate('data=>testPush({bootInfo:data})',disconnected);assert not page.locator('.boot-device-meta').is_visible();page.click('#device-info');assert page.locator('.device-info-empty-title').is_visible();page.keyboard.press('Escape')
  page.evaluate('data=>testPush({bootInfo:data,busy:false,runningRecipe:false})',{**a,'revision':5,'session':3})
  for theme in ['blue','dark','warm','graphite']:
-  page.select_option('#theme',theme);page.click('#device-info');assert page.locator('.device-info-dialog').is_visible();page.screenshot(path=str(out/('dialog-'+theme+'.png')));page.keyboard.press('Escape')
- page.select_option('#theme','dark');page.select_option('#font-scale','large');page.set_viewport_size({'width':1280,'height':900});page.wait_for_timeout(150)
- assert page.locator('.topbar').evaluate('(e)=>e.classList.contains("boot-meta-wrapped")')
+  select_setting(page,'#theme',theme);page.click('#device-info');assert page.locator('.device-info-dialog').is_visible();page.screenshot(path=str(out/('dialog-'+theme+'.png')));page.keyboard.press('Escape')
+ select_setting(page,'#theme','dark');select_setting(page,'#font-scale','large');page.set_viewport_size({'width':1280,'height':900});page.wait_for_timeout(150)
+ assert page.locator('.boot-device-meta').evaluate('(e)=>{const r=e.getBoundingClientRect(),bar=e.closest(".topbar"),right=bar.querySelector(".top-right").getBoundingClientRect();return bar.classList.contains("boot-meta-wrapped")?r.top>=right.top:r.right<=right.left+1;}')
  assert page.locator('.boot-device-value').evaluate_all('(nodes)=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)')
  assert page.locator('.boot-device-meta').bounding_box()['y']>=page.locator('#device-info').bounding_box()['y']
  page.screenshot(path=str(out/'06-narrow-large-font.png'));page.click('#device-info');assert page.locator('.device-info-dialog').bounding_box()['width']<=1280;page.keyboard.press('Escape')

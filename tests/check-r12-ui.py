@@ -1,5 +1,6 @@
 """Targeted r12 native UI regressions. Test-only host fixture, no Windows/hardware claim."""
 from pathlib import Path
+from ui_settings import select_setting
 exec((Path(__file__).parent/'check-web-ui.py').read_text().split('with sync_playwright() as p:')[0])
 out=root/'artifacts/desktop-r12-review-20261116';out.mkdir(exist_ok=True)
 with sync_playwright() as p:
@@ -50,18 +51,18 @@ with sync_playwright() as p:
  q.locator('#results-group-table tbody tr').nth(0).locator('input').check();assert not q.locator('#results-delete-groups').is_disabled()
  q.locator('#results-select-groups').check();assert q.locator('#results-select-groups').is_checked();q.locator('#results-select-groups').uncheck();assert q.locator('#results-delete-groups').is_disabled()
  q.evaluate('testPush({busy:false,runningRecipe:false})');q.click('#chart [data-expand]')
- q.select_option('#theme','dark');q.click('#recipe [data-expand]');q.click('#text-mode');q.locator('#raw-recipe').evaluate('(e)=>{const span=document.createElement("span");span.style.color="#000000";span.textContent="VCOM C5 DD 1 300 false";e.replaceChildren(span);}')
+ select_setting(q,'#theme','dark');q.click('#recipe [data-expand]');q.click('#text-mode');q.locator('#raw-recipe').evaluate('(e)=>{const span=document.createElement("span");span.style.color="#000000";span.textContent="VCOM C5 DD 1 300 false";e.replaceChildren(span);}')
  assert q.locator('#raw-recipe span').evaluate('(e)=>getComputedStyle(e).color')==q.locator('#raw-recipe').evaluate('(e)=>getComputedStyle(e).color')
  q.screenshot(path=str(out/'04-dark-recipe.png'));q.click('#recipe [data-expand]')
  for theme in ['blue','dark','warm','graphite']:
-  q.select_option('#theme',theme);q.screenshot(path=str(out/('main-'+theme+'.png')))
- q.select_option('#theme','blue');q.select_option('#font-scale','large');assert fmt.is_visible();assert q.locator('#back').is_visible();q.wait_for_timeout(50);assert q.locator('#serial-state').evaluate('(e)=>e.getBoundingClientRect().right<=e.nextElementSibling.getBoundingClientRect().left+1');q.select_option('#font-scale','standard')
+  select_setting(q,'#theme',theme);q.screenshot(path=str(out/('main-'+theme+'.png')))
+ select_setting(q,'#theme','blue');select_setting(q,'#font-scale','large');assert fmt.is_visible();assert q.locator('#back').is_visible();q.wait_for_timeout(50);assert q.locator('#serial-state').evaluate('(e)=>e.getBoundingClientRect().right<=e.nextElementSibling.getBoundingClientRect().left+1');select_setting(q,'#font-scale','standard')
  # Brightness uses four decimals, independent of the four-significant-digit xy display.
  q.evaluate('testPush({readings:{...testState.readings,lv:"361.712345678"}})');q.wait_for_timeout(60);assert q.locator('#lv').inner_text()=='361.7123'
  for font in ['standard','large']:
-  q.select_option('#font-scale',font);q.wait_for_timeout(80);assert q.locator('#lv').evaluate('(e)=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width<=e.clientWidth+1}')
+  select_setting(q,'#font-scale',font);q.wait_for_timeout(80);assert q.locator('#lv').evaluate('(e)=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width<=e.clientWidth+1}')
  q.click('#ca [data-expand]');q.wait_for_timeout(80);assert q.locator('#lv').inner_text()=='361.7123';q.click('#ca [data-expand]')
  q.evaluate('testPush({readings:{...testState.readings,lv:"361.7"}})');assert q.locator('#lv').inner_text()=='361.7000'
- q.select_option('#font-scale','standard')
+ select_setting(q,'#font-scale','standard')
  assert not errors,errors;b.close()
 print('PASS r12 format/blank rows, Gray/Back, compact status, delete position, four-decimal luminance and significant-digit xy, rectangle/all/keyboard copy, grouped CSV entry, multi-chart and overlay minima, follow-latest RX, active/finished group controls, dark rich-text contrast; fixture-only screenshots')

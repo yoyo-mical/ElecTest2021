@@ -2,6 +2,7 @@
 No WebView2/Windows or physical devices are available here. Fixture is never shipped.
 """
 from pathlib import Path
+from ui_settings import select_setting
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];assets=root/'Testplan/Web';out=root/'artifacts/desktop-html35-review-20261116';out.mkdir(exist_ok=True)
@@ -58,7 +59,7 @@ with sync_playwright() as p:
  q.evaluate('recipeDirty=false;testPush({busy:true,runningRecipe:true,pauseRequested:false,paused:false})');assert q.locator('#apply-rgb').is_disabled()
  q.evaluate('testPush({busy:false,runningRecipe:false})')
  for theme in ['dark','warm','graphite']:
-  q.select_option('#theme',theme);q.wait_for_timeout(200);q.screenshot(path=str(out/('main-'+theme+'.png')))
- q.select_option('#theme','blue');q.select_option('#font-scale','large');assert q.locator('#app').get_attribute('data-ui-font')=='large';q.select_option('#font-scale','standard')
+  select_setting(q,'#theme',theme);q.wait_for_timeout(200);q.screenshot(path=str(out/('main-'+theme+'.png')))
+ select_setting(q,'#theme','blue');select_setting(q,'#font-scale','large');assert q.locator('#app').get_attribute('data-ui-font')=='large';select_setting(q,'#font-scale','standard')
  assert not errors,errors;b.close()
 print('PASS generated native Main + six full panels, 44 presets, independent history/Sheet/overlay/export, malformed send/script rejection, latest parameters, single native pause/resume, four themes; screenshot fixtures are not hardware readings')

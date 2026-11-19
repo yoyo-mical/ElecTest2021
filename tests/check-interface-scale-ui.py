@@ -2,6 +2,7 @@
 No WebView2/Windows or physical devices are available here. Fixture is never shipped.
 """
 from pathlib import Path
+from ui_settings import select_setting
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];assets=root/'Testplan/Web';out=root/'artifacts/desktop-html35-review-20261116';out.mkdir(exist_ok=True)
@@ -28,12 +29,12 @@ with sync_playwright() as p:
    else:r.abort()
   current=bootstrap.replace('window.testState=','window.testState=')
   q.route('https://electest.local/**',route);q.add_init_script(current);q.goto('https://electest.local/index.html');q.wait_for_timeout(300)
-  assert q.locator('#interface-scale').is_visible();assert q.locator('#interface-scale').input_value()=='100'
+  assert not q.locator('#interface-scale').is_visible();q.click('#appearance-settings>summary');assert q.locator('#interface-scale').is_visible();q.keyboard.press('Escape');assert q.locator('#interface-scale').input_value()=='100'
   # A size change requests native vector page zoom; does not mutate measurements or set CSS transform.
-  before=q.evaluate('ElecMeasurementSheet.groups()');q.select_option('#interface-scale',str(scale));q.wait_for_timeout(80);request=q.evaluate('testRequests.at(-1)');assert request['operation']=='ui.scale' and request['args']['uiScale']==scale
+  before=q.evaluate('ElecMeasurementSheet.groups()');select_setting(q,'#interface-scale',str(scale));q.wait_for_timeout(80);request=q.evaluate('testRequests.at(-1)');assert request['operation']=='ui.scale' and request['args']['uiScale']==scale
   q.evaluate('(n)=>testPush({uiScale:n})',scale);assert q.locator('#interface-scale').input_value()==str(scale);assert q.evaluate('ElecMeasurementSheet.groups()')==before;assert q.locator('#app').evaluate('(e)=>getComputedStyle(e).transform')=='none'
   q.screenshot(path=str(out/('4k-windows200-ui'+str(scale)+'.png')))
-  q.evaluate('testPush({busy:true,runningRecipe:true})');assert q.locator('#interface-scale').is_enabled();q.select_option('#interface-scale','150');q.wait_for_timeout(50);assert q.evaluate('testRequests.at(-1).operation')=='ui.scale'
+  q.evaluate('testPush({busy:true,runningRecipe:true})');assert q.locator('#interface-scale').is_enabled();select_setting(q,'#interface-scale','150');q.wait_for_timeout(50);assert q.evaluate('testRequests.at(-1).operation')=='ui.scale'
   context.close()
  assert not errors,errors;b.close()
 print('PASS native scale request/value, no acquisition mutation, independent font/Windows DPI, no CSS transform, scale remains available while running; 4K layout previews are simulated')
