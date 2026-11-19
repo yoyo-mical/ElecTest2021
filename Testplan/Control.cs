@@ -434,7 +434,7 @@ namespace Testplan
                     break;
 
                 case "Goto":
-                    controlcodeBuilder.Append("Goto " + numericUpDown1.Value.ToString() + " "
+                    controlcodeBuilder.Append("Goto " + (numericUpDown1.Value+1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " "
                        + numericUpDown6.Value.ToString());
                     controlcode = controlcodeBuilder.ToString();
                     break;
@@ -645,7 +645,8 @@ namespace Testplan
                     {
                          int thisfirstPosition = richTextBox1.GetFirstCharIndexOfCurrentLine();
                         int thislineNumber = richTextBox1.GetLineFromCharIndex(thisfirstPosition);
-                        int gotoLine = Convert.ToInt16(arrstr[1]), cycletimes = Convert.ToInt16(arrstr[2]);
+                        int gotoLine = RecipeGotoRules.ResolveTarget(Convert.ToInt16(arrstr[1]),thislineNumber), cycletimes = Convert.ToInt16(arrstr[2]);
+                        if(cycletimes<0||cycletimes>3000)throw new InvalidOperationException("Goto重复次数范围0–3000。");
                         while (cycletimes > 0)
                         {
                             for (int igoto = gotoLine; igoto < thislineNumber; igoto++)
@@ -1326,34 +1327,22 @@ namespace Testplan
 
         private void pictureBox7_Click(object sender, EventArgs e)
         {
-            if (!AppLicense.AllowOperation()) return;
-            if (richTextBox1.Text == "")
-                return;
-            saveFileDialog1.DefaultExt = "txt";
-            saveFileDialog1.Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
-            if (saveFileDialog1.ShowDialog() == DialogResult.Cancel)
-                return;
-            string FileName = saveFileDialog1.FileName;
-
-            if (saveFileDialog1.ShowDialog() == DialogResult.OK && FileName.Length > 0)
-            {
-                // Save the contents of the RichTextBox into the file.
-                if (!AppLicense.AllowOperation()) return;
-                richTextBox1.SaveFile(saveFileDialog1.FileName, RichTextBoxStreamType.PlainText);
-                MessageBox.Show("文件已成功保存");
-            }
+            if(!AppLicense.AllowOperation()||string.IsNullOrWhiteSpace(richTextBox1.Text))return;
+            string content=RecipeGotoRules.Export(richTextBox1.Text);
+            saveFileDialog1.DefaultExt="txt";saveFileDialog1.Filter="Text files (*.txt)|*.txt|All files (*.*)|*.*";
+            if(saveFileDialog1.ShowDialog()==DialogResult.OK)System.IO.File.WriteAllText(saveFileDialog1.FileName,content,new System.Text.UTF8Encoding(true));
         }
-
         private void pictureBox6_Click(object sender, EventArgs e)
         {
-            if (!AppLicense.AllowOperation()) return;
-            openFileDialog1.Filter = "文本文件(*.txt)|*.txt|所有文件(*.*)|*.*";
-            if (openFileDialog1.ShowDialog() == DialogResult.OK)
-            {
-                string fName = openFileDialog1.FileName;
-                if (!AppLicense.AllowOperation()) return;
-                richTextBox1.LoadFile(fName, RichTextBoxStreamType.PlainText);
+            if(!AppLicense.AllowOperation())return;
+            openFileDialog1.Filter="文本文件(*.txt)|*.txt|所有文件(*.*)|*.*";
+            if(openFileDialog1.ShowDialog()!=DialogResult.OK)return;
+            string content=System.IO.File.ReadAllText(openFileDialog1.FileName);bool legacy=false;
+            if(!RecipeGotoRules.HasMarker(content)&&RecipeGotoRules.HasGoto(content)){
+                var choice=MessageBox.Show("此文件没有Goto编号版本。是否按旧版从0开始转换？\n\n是：旧版，Goto 0 转为 Goto 1。\n否：已从1开始，保持原值。\n取消：不导入。","确认Goto编号",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+                if(choice==DialogResult.Cancel)return;legacy=choice==DialogResult.Yes;
             }
+            richTextBox1.Text=RecipeGotoRules.Import(content,legacy);
         }
         private void armCodeSend(string code)
         {

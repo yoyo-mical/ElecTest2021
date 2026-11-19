@@ -58,6 +58,7 @@ namespace Testplan {
     }
     public partial class Control {
         private string webReadPath="",webSavePath="";
+        internal void WebValidateGoto(){RecipeGotoRules.Validate(richTextBox1.Text);}
         internal void WebDetach(){fs.strevent-=patterntext;}
         internal void WebInitialize(){Control_Load(this,EventArgs.Empty);var handle=Handle;WebDelayCheckpoint=WebCheckpoint;}
         internal void WebRead(WebState state){state.recipe=richTextBox1.Text;state.currentLine=currentLineNum;WebFields.Read(state,"recipe.item",comboBox1);WebFields.Read(state,"recipe.preset",comboBox2);WebFields.Read(state,"recipe.start",numericUpDown1);WebFields.Read(state,"recipe.end",numericUpDown2);WebFields.Read(state,"recipe.step",numericUpDown4);WebFields.Read(state,"recipe.delay",numericUpDown3);WebFields.Read(state,"recipe.time",numericUpDown5);WebFields.Read(state,"recipe.goto",numericUpDown6);WebFields.Read(state,"recipe.pattern",textBox1);WebFields.Read(state,"recipe.download",textBox3);WebFields.Read(state,"recipe.path",textBox2);WebFields.Read(state,"recipe.downcom",checkBox1);state.fields["recipe.readPath"]=webReadPath;state.fields["recipe.savePath"]=webSavePath;state.fields["recipe.start"]=numericUpDown1.Value.ToString(CultureInfo.InvariantCulture);state.fields["recipe.end"]=numericUpDown2.Value.ToString(CultureInfo.InvariantCulture);state.fields["recipe.step"]=numericUpDown4.Value.ToString(CultureInfo.InvariantCulture);}

@@ -119,7 +119,7 @@ namespace Testplan {
             serial.WebApply(args.fields);meter.WebApply(args.fields);arm.WebApply(args.fields);recipe.WebApply(args);pattern.WebApply(args.fields);
             if(operation=="recipe.run"||operation=="recipe.current"||operation=="recipe.step")arm.WebPrepareModuleIndex();
             bool execution=operation=="recipe.run"||operation=="recipe.current"||operation=="recipe.step";
-            if(execution){CompleteCurrent();Control.Flickerset=Control.Lvset=0;}
+            if(execution){recipe.WebValidateGoto();CompleteCurrent();Control.Flickerset=Control.Lvset=0;}
             Busy=true;RunningRecipe=execution;UART.WebJournalSummary=execution;Control.WebExecuting=execution;
             try {
                 if(operation=="chart.export")ExportChart();
