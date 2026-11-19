@@ -22,9 +22,21 @@
   const all=document.createElement('button'),part=document.createElement('button');all.type=part.type='button';all.textContent='复制全部';part.textContent='复制选中';part.disabled=true;bar.append(all,part);
   const position=cell=>({r:cell.parentElement.sectionRowIndex,c:cell.cellIndex});
   function paint(){if(!selection)return;const {a,b}=selection;for(const row of table.tBodies[0].rows)for(const cell of row.cells){const p=position(cell);cell.classList.toggle('copy-selected',p.r>=Math.min(a.r,b.r)&&p.r<=Math.max(a.r,b.r)&&p.c>=Math.min(a.c,b.c)&&p.c<=Math.max(a.c,b.c));}part.disabled=false;}
-  table.addEventListener('pointerdown',e=>{const cell=e.target.closest('tbody td');if(!cell||e.button!==0)return;const p=position(cell);selection={a:e.shiftKey&&selection?selection.a:p,b:p};dragging=true;moved=!!e.shiftKey;paint();table.focus({preventScroll:true});e.preventDefault();});
-  table.addEventListener('pointerover',e=>{if(!dragging)return;const cell=e.target.closest('tbody td');if(!cell)return;selection.b=position(cell);moved=true;paint();});
-  document.addEventListener('pointerup',()=>{dragging=false;});
+  const scroller=table.closest('.measurement-scroll');let pointer=null,frame=0,lastFrame=0;
+  function endpoint(cell){if(!cell||!table.contains(cell))return;const next=position(cell);if(selection.b.r!==next.r||selection.b.c!==next.c){selection.b=next;moved=true;paint();}}
+  function bounds(){const box=scroller.getBoundingClientRect(),header=table.tHead.getBoundingClientRect();const left=box.left+scroller.clientLeft,top=box.top+scroller.clientTop;return {left:Math.max(0,left+1),right:Math.min(innerWidth,left+scroller.clientWidth-2),top:Math.max(0,top+Math.min(header.height,scroller.clientHeight-2)+1),bottom:Math.min(innerHeight,top+scroller.clientHeight-2)};}
+  function hit(){if(!pointer||!selection||!scroller.clientHeight)return;const box=bounds();if(box.bottom<=box.top||box.right<=box.left)return;const x=Math.max(box.left,Math.min(box.right,pointer.x)),y=Math.max(box.top,Math.min(box.bottom,pointer.y));endpoint(document.elementFromPoint(x,y)?.closest('tbody td'));}
+  function scrollDrag(now){frame=0;if(!dragging||!pointer||!scroller.clientHeight)return;const box=bounds(),elapsed=Math.min(2,Math.max(.25,(now-lastFrame)/16.67));lastFrame=now;
+   const velocity=(value,low,high)=>value<low+28?-18*Math.min(1,(low+28-value)/28):value>high-28?18*Math.min(1,(value-high+28)/28):0;
+   const top=scroller.scrollTop,left=scroller.scrollLeft;scroller.scrollTop+=velocity(pointer.y,box.top,box.bottom)*elapsed;scroller.scrollLeft+=velocity(pointer.x,box.left,box.right)*elapsed;
+   if(top!==scroller.scrollTop||left!==scroller.scrollLeft){moved=true;hit();}frame=requestAnimationFrame(scrollDrag);
+  }
+  function finish(){dragging=false;pointer=null;delete table.dataset.copySelecting;if(frame)cancelAnimationFrame(frame);frame=0;}
+  table.addEventListener('pointerdown',e=>{const cell=e.target.closest('tbody td');if(!cell||e.button!==0)return;finish();const p=position(cell);selection={a:e.shiftKey&&selection?selection.a:p,b:p};dragging=true;moved=!!e.shiftKey;pointer={x:e.clientX,y:e.clientY};table.dataset.copySelecting='true';lastFrame=performance.now();frame=requestAnimationFrame(scrollDrag);paint();table.focus({preventScroll:true});e.preventDefault();});
+  table.addEventListener('pointerover',e=>{if(dragging)endpoint(e.target.closest('tbody td'));});
+  document.addEventListener('pointermove',e=>{if(!dragging)return;pointer={x:e.clientX,y:e.clientY};hit();});
+  document.addEventListener('pointerup',finish);document.addEventListener('pointercancel',finish);addEventListener('blur',finish);
+  table.addEventListener('keydown',e=>{if(e.key==='Escape')finish();});
   table.addEventListener('click',e=>{if(moved){e.stopPropagation();moved=false;}},true);
   function text(selected){const cells=[...table.tBodies[0].rows].map(row=>[...row.cells]);if(!cells.length)return '';let r0=0,r1=cells.length-1,c0=0,c1=cells[0].length-1;if(selected){if(!selection)return '';r0=Math.min(selection.a.r,selection.b.r);r1=Math.min(cells.length-1,Math.max(selection.a.r,selection.b.r));c0=Math.min(selection.a.c,selection.b.c);c1=Math.max(selection.a.c,selection.b.c);}
    const headers=selected?[]:[...table.tHead.rows].map(row=>{const expanded=[];for(const cell of row.cells)for(let i=0;i<cell.colSpan;i++)expanded.push(cell.innerText);return expanded.slice(c0,c1+1).join('\t');});

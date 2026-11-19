@@ -22,7 +22,7 @@
   function followTable(table,key,row,column){
     if(followKeys.get(table)===key)return;followKeys.set(table,key);followTargets.set(table,{row,column});queueFollow(table);
   }
-  function queueFollow(table){if(pendingScroll.has(table))return;pendingScroll.add(table);requestAnimationFrame(()=>{pendingScroll.delete(table);const scroll=table.closest('.measurement-scroll'),target=followTargets.get(table);if(!scroll||!scroll.clientHeight||!target)return;const row=table.tBodies[0].rows[target.row],cell=row?.cells[target.column];if(!cell)return;const box=scroll.getBoundingClientRect(),rect=cell.getBoundingClientRect();scroll.scrollTop+=rect.bottom-box.bottom;scroll.scrollLeft+=Math.max(0,rect.right-box.right);});}
+  function queueFollow(table){if(pendingScroll.has(table))return;pendingScroll.add(table);requestAnimationFrame(()=>{pendingScroll.delete(table);const scroll=table.closest('.measurement-scroll'),target=followTargets.get(table);if(!scroll||!scroll.clientHeight||!target||table.dataset.copySelecting==='true')return;const row=table.tBodies[0].rows[target.row],cell=row?.cells[target.column];if(!cell)return;const box=scroll.getBoundingClientRect(),rect=cell.getBoundingClientRect();scroll.scrollTop+=rect.bottom-box.bottom;scroll.scrollLeft+=Math.max(0,rect.right-box.right);});}
   for(const table of [view.querySelector('table'),legacy.querySelector('table')])new ResizeObserver(()=>queueFollow(table)).observe(table.closest('.measurement-scroll'));
   function renderCurrent(){
     const table=document.getElementById('measurement-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const head=element('tr');
