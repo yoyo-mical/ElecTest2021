@@ -28,7 +28,7 @@
   badge.hidden=!has||(!info.incomplete&&info.bootStartSeen);badge.textContent=info?.incomplete?'信息不完整':'部分信息';
   if(!has){content.append(node('h3','device-info-empty-title','未读到设备信息'),node('p','device-info-empty-message','建议重启屏幕后再次读取。'));return;}
   const basic=node('section','device-info-section');basic.append(node('h3','','设备基础信息'));const grid=node('div','device-info-basic');
-  for(const [label,key]of [['产品型号','project'],['IC 型号','ic'],['固件版本 · FW','fw'],['GPU 版本','gpuVersion'],['测试模式','testMode'],['运行模式','runMode']])grid.append(field(label,text(f,key),!present(f,key)));
+  for(const [label,key]of [['产品型号','project'],['IC 型号','ic'],['ARM 驱动程序 FW','fw'],['GPU 版本','gpuVersion'],['测试模式','testMode'],['运行模式','runMode']])grid.append(field(label,text(f,key),!present(f,key)));
   const hz=number(f,'mcuHz');grid.append(field('MCU 主频',hz===null?'未读取':(hz/1e6).toLocaleString('en-US',{maximumFractionDigits:6,useGrouping:false})+' MHz',hz===null),field('背光 PWM · 原始值',text(f,'pwmRaw'),!present(f,'pwmRaw')));basic.append(grid);content.append(basic);
   const video=node('section','device-info-section');video.append(node('h3','','视频时序'));
   const timingKeys=['pclk','hact','vact','hsw','vsw','hfp','vfp','hbp','vbp','refreshReported'];
@@ -61,9 +61,9 @@
  function sync(){const next=state?.authorized?state?.bootInfo||null:null;info=next;
   const f=info?.connected?info.fields||{}:{},key=JSON.stringify([info?.session,!!info?.connected,!!info?.captured,!!info?.bootStartSeen,!!info?.incomplete,Object.keys(f).sort().map(k=>[k,f[k]])]);
   if(key===signature)return;signature=key;
-  const headerKey=JSON.stringify(['project','ic','fw'].map(k=>present(f,k)?f[k]:null));
+  const headerKey=JSON.stringify(['project','ic'].map(k=>present(f,k)?f[k]:null));
   if(headerKey!==headerSignature){headerSignature=headerKey;meta.replaceChildren();
-   for(const [key,label]of [['project','Project'],['ic','IC'],['fw','FW']]){if(!present(f,key))continue;const field=node('span','boot-device-field');const value=node('span','boot-device-value',f[key]);value.title=f[key];field.append(node('span','boot-device-label',label),value);meta.append(field);}
+   for(const [key,label]of [['project','Project'],['ic','IC']]){if(!present(f,key))continue;const field=node('span','boot-device-field');const value=node('span','boot-device-value',f[key]);value.title=f[key];field.append(node('span','boot-device-label',label),value);meta.append(field);}
    meta.hidden=!meta.children.length;queueLayout();
   }
   renderDialog();

@@ -22,16 +22,17 @@ with sync_playwright() as p:
  page.screenshot(path=str(out/'01-empty-dark.png'));page.keyboard.press('Escape');assert page.locator('.device-info-dialog').count()==0;assert page.locator('#device-info').evaluate('(e)=>e===document.activeElement')
  assert page.evaluate('testRequests.length')==requests
  page.evaluate('data=>testPush({bootInfo:data})',a);page.wait_for_timeout(50)
- assert page.locator('.boot-device-label').all_text_contents()==['Project','IC','FW'];assert page.locator('.boot-device-value').all_text_contents()==['TL093EFKP04-00','HX82128B','DBGWO100_210826']
+ assert page.locator('.boot-device-label').all_text_contents()==['Project','IC'];assert page.locator('.boot-device-value').all_text_contents()==['TL093EFKP04-00','HX82128B']
  assert page.locator('.boot-device-value').first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)')>=13
  page.screenshot(path=str(out/'02-main-complete-metadata.png'));page.click('#device-info');content=page.locator('.device-info-content').inner_text()
+ assert 'ARM 驱动程序 FW' in content and 'DBGWO100_210826' in content
  assert 'MCU 主频' in content and '120 MHz' in content and '未读取到视频时序信息' in content
  assert '0x00D1' in content and '-0.09' in content and '启动诊断' not in content and '信息来源' not in content and '开机串口' not in content and '2880' not in content
  assert page.locator('.device-info-reading').nth(3).inner_text()=='OTP 次数\n未读取'
  assert page.locator('.device-info-state').is_hidden();page.screenshot(path=str(out/'03-board-a-partial-fields.png'))
  # A new native snapshot updates the open read-only dialog, not script fields or devices.
  page.evaluate('data=>testPush({bootInfo:data})',binfo);page.wait_for_timeout(50)
- assert page.locator('.boot-device-label').all_text_contents()==['FW'];assert page.locator('.boot-device-value').inner_text()=='TE291XVKS01-00_V1P0'
+ assert page.locator('.boot-device-label').count()==0;assert not page.locator('.boot-device-meta').is_visible();assert page.locator('.device-info-field').nth(2).inner_text()=='ARM 驱动程序 FW\nTE291XVKS01-00_V1P0'
  assert page.locator('.device-info-field').nth(0).inner_text()=='产品型号\n未读取';assert page.locator('.device-info-field').nth(1).inner_text()=='IC 型号\n未读取'
  assert page.locator('.device-info-timing-cards').inner_text().find('303.71')>=0
  assert '≈ 60' in page.locator('.device-info-timing-cards').inner_text() and '59' in page.locator('.device-info-timing-cards').inner_text()
