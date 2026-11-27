@@ -1,12 +1,15 @@
 'use strict';
 (()=>{
+ const sampleName='示例项目 · 图案灰阶';
+ const sampleTest='黑框背景灰阶 · 3 点';
+ const sample={script:'// 示例只扫描图案背景灰阶，不写入 GIP Code。',recipe:'MultiScan 300 Lv 01 GRAY 40;80;C0'};
  let catalog={};
  const catalogKey='electest.recipe.catalog.v1';
  try{catalog=JSON.parse(localStorage.getItem(catalogKey)||'{}');}catch{}
  const product=document.createElement('select');
  product.setAttribute('aria-label','产品项目');
  product.add(new Option('选择产品项目',''));
- function listProducts(){product.replaceChildren(new Option('选择产品项目',''),...Object.keys(catalog).map(name=>new Option(name)));}
+ function listProducts(){product.replaceChildren(new Option('选择产品项目',''),...[...new Set([sampleName,...Object.keys(catalog)])].map(name=>new Option(name)));}
  listProducts();
  const top=document.createElement('label');
  top.className='lab-product';top.append(product);
@@ -84,7 +87,7 @@
   split.hidden=!full||!current;points.hidden=!current;lab.hidden=!current;
   recipe.classList.toggle('lab-editing',!!current);
  }
- new MutationObserver(()=>{const full=recipe.classList.contains('expanded');if(full!==(points.parentElement===workspace))place();}).observe(recipe,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{const full=recipe.classList.contains('expanded');if(full!==(points.parentElement===workspace)){if(full&&!current&&!state?.busy)openScan(null);else place();}}).observe(recipe,{attributes:true,attributeFilter:['class']});
  function width(delta){const w=workspace.clientWidth;if(w)workspace.style.setProperty('--lab-points',Math.max(220,Math.min(w*.50,points.offsetWidth+delta))+'px');}
  split.onpointerdown=e=>{if(e.button===0)split.setPointerCapture(e.pointerId);};
  split.onpointermove=e=>{if(split.hasPointerCapture(e.pointerId))width(-e.movementX);};
@@ -150,14 +153,14 @@
  }
  function loadTests(){
   test.replaceChildren(new Option('选择测试项目',''));
-  Object.keys(catalog[product.value]||{}).forEach(name=>test.add(new Option(name)));
+  Object.keys(catalog[product.value]||(product.value===sampleName?{[sampleTest]:sample}:{})).forEach(name=>test.add(new Option(name)));
   context.querySelector('#lab-project-save').disabled=true;
   test.disabled=!product.value;current=null;place();resetTable();
  }
  product.onchange=loadTests;loadTests();
  test.onchange=()=>{
   if(!test.value||state?.busy)return;
-  const template=catalog[product.value]?.[test.value];if(!template)return;
+  const template=catalog[product.value]?.[test.value]||(product.value===sampleName&&test.value===sampleTest?sample:null);if(!template)return;
   if((document.querySelector('#editor').value!==loadedScript||recipeText()!==loadedRecipe)
      &&(recipeText().trim()||document.querySelector('#editor').value.trim())
      &&!confirm('载入会替换当前 Code 和配方。继续载入？')){
@@ -170,6 +173,8 @@
   editor.value=loadedScript;editor.dispatchEvent(new Event('input',{bubbles:true}));
   renderRichText([{text:loadedRecipe}]);recipeDirty=true;
   closeScan();context.querySelector('#lab-project-save').disabled=false;
+  const scanLine=loadedRecipe.split('\n').findIndex(line=>parseStep(line));
+  if(scanLine>=0){selectedLine=scanLine;openScan(scanLine);renderRecipe();}
  };
  function addAxis(axis,parent,defaults){
   const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.value=axis;box.checked=defaults.includes(axis);box.onchange=()=>{paintSettings();};label.append(box,axis);parent.append(label);

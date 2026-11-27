@@ -44,10 +44,10 @@ s=re.sub(r'(<b data-reading="[^"]*">).*?(</b>)',r'\1—\2',s,flags=re.S)
 s=re.sub(r'(<div class="measure-value" id="lv">).*?(</div>)',r'\1— —\2',s,flags=re.S)
 s=s.replace('表格为独立演示，不覆盖原文','表格与原文使用同一配方').replace('<label><input type="checkbox" checked>DownLoad</label>','').replace('HTML体验站：六面板工作台、32个原图案、脚本与配方编辑。无需授权即可体验；连接和测量均为演示。','ElecTest2026 本机测试工作台')
 s=s.replace('实测点（演示）','实测点').replace('演示脚本编辑器','ARM 脚本编辑器').replace('演示配方步骤','配方步骤')
-s=s.replace('<head>', '<head>',1).replace('</head>','<link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="multi-scan.css"></head>')
+s=s.replace('<head>', '<head>',1).replace('</head>','<link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="multi-scan.css"><link rel="stylesheet" href="fpga-library.css"></head>')
 # Preserve failure-only recovery UI; successful startup never presents it.
 auth='''<div id="auth-screen" role="dialog" hidden aria-modal="true"><div class="auth-card"><h1>ElecTest2026</h1><p id="auth-current-account"></p><label class="field"><span>授权文件路径</span><input id="license-path"></label><label><input type="checkbox" id="save-license">保存路径</label><button id="authorize">重新检查</button><p id="auth-error" role="status"></p><p id="auth-administrator"></p><p id="auth-contact"></p><button id="disconnect-locked">断开设备</button></div></div>'''
-scripts=['patterns.js','native.js','native-kernel.js','native-renderer.js','panel-resize.js','serial-ascii.js','workspace-extras.js','native-workspace.js','panel-focus.js','script-sheet.js','native-results-sheet.js','native-results-chart.js','result-layout.js','workspace-density.js','cie1931-data.js','native-chromaticity.js','native-chromaticity-tools.js','chromaticity-split.js','uart-workspace-split.js','serial-input.js','native-serial-send-editor.js','native-uart-tools.js','serial-journal-store.js','native-serial-journal.js','native-script-modules.js','recipe-workspace.js','native-recipe-fields.js','recipe-steppers.js','measurement-export-entry.js','appearance-review.js','interface-scale.js','measurement-manager.js','result-group-view.js','native-finish.js','native-recipe-patterns.js','native-review-updates.js','device-info.js','appearance-menu.js','native-multi-scan.js']
+scripts=['patterns.js','native.js','native-kernel.js','native-renderer.js','panel-resize.js','serial-ascii.js','workspace-extras.js','native-workspace.js','panel-focus.js','script-sheet.js','native-results-sheet.js','native-results-chart.js','result-layout.js','workspace-density.js','cie1931-data.js','native-chromaticity.js','native-chromaticity-tools.js','chromaticity-split.js','uart-workspace-split.js','serial-input.js','native-serial-send-editor.js','native-uart-tools.js','serial-journal-store.js','native-serial-journal.js','native-script-modules.js','recipe-workspace.js','native-recipe-fields.js','recipe-steppers.js','measurement-export-entry.js','appearance-review.js','interface-scale.js','measurement-manager.js','result-group-view.js','native-finish.js','native-recipe-patterns.js','native-review-updates.js','device-info.js','appearance-menu.js','native-multi-scan.js','fpga-data.js','native-fpga-library.js']
 s=s.replace('</body>',auth+''.join('<script src="'+f+'"></script>' for f in scripts)+'</body>')
 # Output is generated cleanly; never silently retain stale executable JS.
 for f in out.iterdir():
@@ -57,6 +57,7 @@ for f in approved.iterdir():
  if f.suffix=='.css' or f.suffix=='.png' or f.name in ['cie-data-notice.txt']:
   shutil.copy2(f,out/f.name)
 shutil.copytree(approved/'pattern-presets',out/'pattern-presets')
+shutil.copytree(root/'tools/web-shared/fpga-images',out/'fpga-images')
 manifest=json.loads((out/'pattern-presets/manifest.json').read_text())
 for row in manifest:
  if row['source'] in ['pictureBox13','preset.bar127','preset.bar64']:
@@ -82,5 +83,5 @@ for f in native.iterdir():
 shutil.copy2(root/'Testplan/Branding/ElecTest2026.svg',out/'brand-icon.svg')
 (out/'index.html').write_text(s)
 (out/'patterns.js').write_text('"use strict";\nconst patternDefinitions='+json.dumps(defs,ensure_ascii=False,separators=(',',':'))+';\n')
-(out/'SOURCE.json').write_text(json.dumps({'source':'ui/html35/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'htmlVersion':35,'nativeRevision':'desktop-r14_2-20261127','htmlSourceCommit':'f04b6c1427e95640dbb71fbaa1851bb70064c2bd','runtimeScripts':scripts,'sharedUiSource':'ui/html35 + tools/native-ui','previewSimulationIncluded':False,'packagingAuthorized':True},indent=2)+'\n')
+(out/'SOURCE.json').write_text(json.dumps({'source':'ui/html35/index.html','sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'htmlVersion':35,'nativeRevision':'desktop-r14_2-fix-20261127','htmlSourceCommit':'f04b6c1427e95640dbb71fbaa1851bb70064c2bd','runtimeScripts':scripts,'sharedUiSource':'ui/html35 + tools/native-ui','previewSimulationIncluded':False,'packagingAuthorized':True},indent=2)+'\n')
 print('Generated native desktop interface from HTML35; no public simulation runtime included; packaging performed separately.')

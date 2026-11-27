@@ -1,0 +1,83 @@
+#fpga-controls,#fpga-details{display:grid;gap:8px;padding:10px;border:1px solid var(--theme-border);border-radius:8px}
+#fpga-controls .row{display:flex;gap:8px}#fpga-controls input{min-width:0;flex:1}
+#patterns #pattern-grid{min-height:115px;max-height:38vh;overflow:auto}
+#patterns.expanded #pattern-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+#patterns #pattern-grid img{width:100%;height:65px;object-fit:contain;background:#121820}
+#fpga-details img{display:block;max-height:125px;max-width:100%;object-fit:contain;justify-self:start}
+#fpga-details small{white-space:pre-line;color:var(--theme-muted)}
+#fpga-details code{overflow-wrap:anywhere}
+#fpga-details .fpga-params{display:flex;gap:10px;flex-wrap:wrap}
+#fpga-details label{display:grid;gap:4px}
+#fpga-details input{width:110px}
+#fpga-details button{justify-self:start}
+#patterns fieldset[hidden]{display:none!important}
+#patterns:not(.expanded) #fpga-details>small,#patterns:not(.expanded) #fpga-details>code,#patterns:not(.expanded) .fpga-annotated{display:none}
+#fpga-details{grid-template-columns:1fr auto;align-items:end}
+#fpga-details>strong,#fpga-details>small,#fpga-details>code,.fpga-annotated{grid-column:1/-1}
+#patterns:not(.expanded) #fpga-details button{grid-column:2;grid-row:2}
+#patterns.expanded #fpga-details{grid-template-columns:55% 1fr;align-items:start}
+#patterns.expanded .fpga-annotated{grid-column:1;grid-row:2/6}
+#patterns.expanded #fpga-details .fpga-params,#patterns.expanded #fpga-details>small,#patterns.expanded #fpga-details>code,#patterns.expanded #fpga-details button{grid-column:2}
+.fpga-annotated{margin:0}
+.fpga-window{position:relative;width:100%;height:220px;background:var(--gray,#808080);border-radius:6px}
+.fpga-window-center{position:absolute;inset:33.33%;background:var(--window)}
+.fpga-bg-label,.fpga-fixed-label{position:absolute;background:#17355c;color:white;padding:5px 8px;border-radius:4px}
+.fpga-bg-label{left:8%;top:12%}.fpga-fixed-label{left:42%;top:60%}
+#patterns:not(.expanded) #pattern-grid{max-height:none}
+.fpga-layout,.fpga-catalog{display:flex;flex-direction:column;min-height:0;gap:8px}
+.fpga-layout{flex:1;overflow:auto}.fpga-catalog{flex:1}
+.fpga-adjustment{min-width:0;border:1px solid var(--theme-border);border-radius:8px}
+.fpga-adjustment summary{padding:7px 10px;cursor:pointer;font-weight:600}
+#fpga-controls{border:0;padding:0}
+.fpga-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.fpga-tabs button{padding:3px 6px;font-size:11px;min-height:24px}
+.fpga-tabs button[aria-pressed=true]{background:var(--theme-tint);border-color:#79a2df}
+#patterns:not(.expanded) .fpga-extra{display:none}
+#patterns:not(.expanded) #fpga-details{border:0;padding:4px 8px 8px}
+#patterns:not(.expanded) #fpga-details>strong{font-size:11px}
+#patterns:not(.expanded) #fpga-details .fpga-params input{width:72px}
+#patterns.expanded .fpga-layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2fr);gap:16px}
+#patterns.expanded .fpga-adjustment{align-self:start}
+#patterns.expanded #fpga-details{display:flex;flex-direction:column;align-items:stretch}
+#patterns.expanded #fpga-details>button{align-self:flex-start}
+#patterns.expanded #fpga-details img{max-height:360px;margin:auto}
+#patterns.expanded #pattern-grid{max-height:none;grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}
+.fpga-window,.fpga-solid{width:100%;height:auto;aspect-ratio:16/9;max-height:390px}
+.fpga-solid{background:var(--solid,#000);border-radius:6px}
+.parameter-focused .fpga-bg-label{outline:2px solid #92c5ff}
+.fpga-library-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.fpga-library-heading b,.fpga-library-heading small{font-size:11px;color:var(--theme-muted)}
+#patterns:not(.expanded) #fpga-controls>.row{display:none}
+#patterns:not(.expanded) #fpga-details>strong{display:none}
+#patterns #pattern-grid .pattern-card{min-width:0;height:auto;align-content:start}
+#patterns #pattern-grid .pattern-card>span:last-child{white-space:normal;overflow-wrap:anywhere;line-height:1.2;min-height:2.4em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+#patterns .row[hidden]{display:none!important}
+#patterns:not(.expanded) .fpga-layout{margin-top:-4px;gap:6px}
+#patterns:not(.expanded) .fpga-adjustment summary{padding:4px 8px}
+#patterns:not(.expanded) #fpga-details{grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:end}
+#patterns:not(.expanded) #fpga-details .fpga-params{grid-column:1;grid-row:1}
+#patterns:not(.expanded) #fpga-details>button{grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
+#patterns:not(.expanded) .fpga-tabs:not(.show-all){flex-wrap:nowrap;gap:3px}
+#patterns:not(.expanded) .fpga-tabs:not(.show-all) .fpga-secondary-tab{display:none}
+#patterns:not(.expanded) .fpga-tabs.show-all .fpga-extra{display:inline-flex}
+#patterns:not(.expanded) .fpga-tabs button{padding-inline:4px;white-space:nowrap}
+#patterns.expanded .fpga-more-tabs{display:none}
+#patterns:not(.expanded) #pattern-grid{gap:5px}
+#patterns:not(.expanded) #pattern-grid .pattern-card{padding:3px;gap:3px;grid-template-rows:auto auto}
+#patterns:not(.expanded) #pattern-grid .pattern-card>.swatch,
+#patterns:not(.expanded) #pattern-grid .pattern-card>img{width:100%;height:auto;aspect-ratio:1.16;min-height:0}
+#patterns:not(.expanded) #pattern-grid .pattern-card>span:last-child{min-height:0;margin:0;padding:0;font-size:11px;line-height:1.15}
+#patterns.expanded>.body{grid-template-columns:minmax(0,1fr)}
+#patterns.expanded .pattern-settings-focus,#patterns.expanded #pattern-disclosure{display:none}
+.fpga-splitter{display:none}
+#patterns.expanded .fpga-layout{grid-template-columns:minmax(0,var(--fpga-catalog-width,33%)) 12px minmax(0,1fr);gap:0}
+#patterns.expanded .fpga-splitter{display:grid;place-items:center;cursor:col-resize;touch-action:none}
+.fpga-splitter::before{content:"";width:3px;height:48px;border-radius:4px;background:var(--theme-border)}
+.fpga-splitter:hover::before,.fpga-splitter:focus-visible::before{background:#79a2df}
+#fpga-details code{font-size:14px}
+#fpga-details .fpga-params input{font-size:15px}
+#fpga-details small:empty,#fpga-details small[hidden]{display:none}
+#patterns:not(.expanded) #fpga-details small:not(:empty):last-of-type{display:block}
+#patterns .pattern-settings-focus,#patterns .pattern-color-groups,#patterns #pattern-disclosure,#patterns .pattern-bottom{display:none!important}
+#patterns #fpga-details small:not(:empty):last-of-type{display:block}
