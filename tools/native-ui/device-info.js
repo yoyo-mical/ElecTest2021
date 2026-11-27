@@ -1,5 +1,5 @@
 'use strict';
-// Read-only view of bounded native RX metadata. This module never queries or writes a device.
+// Read-only view of bounded native RX metadata. A manual query uses the existing native serial connection.
 (() => {
  const app=document.getElementById('app'),bar=app.querySelector('.topbar'),right=bar.querySelector('.top-right'),meta=bar.querySelector('.project');
  meta.replaceChildren();meta.classList.add('boot-device-meta');meta.hidden=true;
@@ -24,7 +24,7 @@
  function renderDialog(){
   if(!overlay)return;const dialog=overlay.firstElementChild,content=dialog.querySelector('.device-info-content'),footer=dialog.querySelector('.device-info-footer'),badge=dialog.querySelector('.device-info-state');
   const f=info?.connected?info.fields||{}:{},has=!!info?.connected&&!!info.captured&&Object.keys(f).length>0;
-  const scroll=content.scrollTop;dialog.classList.toggle('is-empty',!has);content.replaceChildren();footer.querySelector('button').textContent=has?'关闭':'知道了';
+  const scroll=content.scrollTop;dialog.classList.toggle('is-empty',!has);content.replaceChildren();footer.querySelector('button:last-child').textContent=has?'关闭':'知道了';
   badge.hidden=!has||(!info.incomplete&&info.bootStartSeen);badge.textContent=info?.incomplete?'信息不完整':'部分信息';
   if(!has){content.append(node('h3','device-info-empty-title','未读到设备信息'),node('p','device-info-empty-message','建议重启屏幕后再次读取。'));return;}
   const basic=node('section','device-info-section');basic.append(node('h3','','设备基础信息'));const grid=node('div','device-info-basic');
@@ -50,16 +50,42 @@
   }
   reading.append(values);content.append(reading);content.scrollTop=scroll;
  }
+ let pendingRead=null,readMessage='';
+ function renderRead(){
+  if(!overlay)return;
+  overlay.querySelector('.device-info-read').disabled=!!pendingRead||!state?.serialConnected||!!state?.busy;
+  overlay.querySelector('.device-info-read-status').textContent=readMessage;
+ }
+ function finishRead(message){
+  clearTimeout(pendingRead?.timer);pendingRead=null;readMessage=message;renderRead();
+ }
+ function checkRead(){
+  if(pendingRead){
+   if(!state?.serialConnected||info?.session!==pendingRead.session)finishRead('串口连接已变化，请重新读取。');
+   else if((info?.configReads||0)>pendingRead.baseline)finishRead('已更新设备信息。');
+  }
+  renderRead();
+ }
+ async function readDevice(){
+  if(pendingRead||!state?.serialConnected||state?.busy)return;
+  const attempt={session:info?.session,baseline:info?.configReads||0};
+  pendingRead=attempt;readMessage='读取中…';renderRead();
+  attempt.timer=setTimeout(()=>{if(pendingRead===attempt)finishRead('未读到新信息。');},5000);
+  try{const reply=await native('serial.readDeviceInfo');if(pendingRead===attempt&&reply.state?.bootInfo?.session===attempt.session&&(reply.state.bootInfo.configReads||0)>attempt.baseline)finishRead('已更新设备信息。');}
+  catch(error){if(pendingRead===attempt)finishRead(error.message);}
+ }
  function open(){if(overlay)return;returnFocus=document.activeElement;overlay=node('div','device-info-backdrop');const dialog=node('section','device-info-dialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','device-info-title');
   const head=node('header','device-info-head'),title=node('h2','','设备信息');title.id='device-info-title';const badge=node('span','device-info-state'),dismiss=node('button','device-info-close','×');dismiss.type='button';dismiss.setAttribute('aria-label','关闭设备信息');dismiss.onclick=close;head.append(title,badge,dismiss);
-  const content=node('div','device-info-content'),footer=node('footer','device-info-footer'),done=node('button','','关闭');done.type='button';done.onclick=close;footer.append(done);dialog.append(head,content,footer);overlay.append(dialog);app.append(overlay);
+  const content=node('div','device-info-content'),footer=node('footer','device-info-footer'),done=node('button','','关闭');done.type='button';done.onclick=close;const read=node('button','device-info-read primary','读取设备信息');read.type='button';read.onclick=readDevice;
+  const readStatus=node('span','device-info-read-status');readStatus.setAttribute('role','status');footer.append(readStatus,read,done);dialog.append(head,content,footer);overlay.append(dialog);app.append(overlay);
   background=[...app.children].filter(e=>e!==overlay).map(e=>[e,e.inert]);for(const [e]of background)e.inert=true;
-  overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});trigger.setAttribute('aria-expanded','true');renderDialog();dismiss.focus();
+  overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});trigger.setAttribute('aria-expanded','true');renderDialog();renderRead();dismiss.focus();
  }
  trigger.onclick=open;
  document.addEventListener('keydown',e=>{if(!overlay)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}else if(e.key==='Tab'){const buttons=[...overlay.querySelectorAll('button:not([disabled])')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}},true);
  function sync(){const next=state?.authorized?state?.bootInfo||null:null;info=next;
   const f=info?.connected?info.fields||{}:{},key=JSON.stringify([info?.session,!!info?.connected,!!info?.captured,!!info?.bootStartSeen,!!info?.incomplete,Object.keys(f).sort().map(k=>[k,f[k]])]);
+  checkRead();
   if(key===signature)return;signature=key;
   const headerKey=JSON.stringify(['project','ic'].map(k=>present(f,k)?f[k]:null));
   if(headerKey!==headerSignature){headerSignature=headerKey;meta.replaceChildren();

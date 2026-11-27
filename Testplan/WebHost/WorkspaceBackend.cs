@@ -23,17 +23,17 @@ namespace Testplan {
         private bool renumberPending;
         internal bool RunningRecipe {get;private set;}
         internal bool Busy {get;private set;}
-        internal static readonly HashSet<string> Operations=new HashSet<string>(StringComparer.Ordinal){"state","set","chart.export","serial.connect","serial.scan","serial.send","serial.clear","meter.connect","meter.disconnect","meter.measure","arm.format","arm.comment","arm.download","arm.clear","sheet.export","sheet.clear","recipe.run","recipe.current","recipe.step","recipe.format","recipe.add","recipe.up","recipe.down","recipe.clear","recipe.import","recipe.export","recipe.browse","pattern.select","pattern.rgb","pattern.gray","pattern.back","pattern.preset","results.export","results.deleteGroups","results.deletePoints","results.undo","serial.logExport","serial.logMode"};
+        internal static readonly HashSet<string> Operations=new HashSet<string>(StringComparer.Ordinal){"state","set","chart.export","serial.connect","serial.scan","serial.send","serial.readDeviceInfo","serial.clear","meter.connect","meter.disconnect","meter.measure","arm.format","arm.comment","arm.download","arm.clear","sheet.export","sheet.clear","recipe.run","recipe.current","recipe.step","recipe.format","recipe.add","recipe.up","recipe.down","recipe.clear","recipe.import","recipe.export","recipe.browse","pattern.select","pattern.rgb","pattern.gray","pattern.back","pattern.preset","results.export","results.deleteGroups","results.deletePoints","results.undo","serial.logExport","serial.logMode"};
         internal WorkspaceBackend(){
             AppLicense.Ensure();
             try{serial=new UART();meter=new CA410();arm=new ARMCode();recipe=new Control();pattern=new Pattern();
-                serial.WebInitialize();recipe.WebInitialize();ARMCode.WebResultsCsv=()=>MeasurementResults.BlockCsv(results.Snapshot());
+                serial.WebInitialize();recipe.WebInitialize();recipe.WebScanScript=arm;recipe.WebScanMeterConnected=()=>meter.WebScanConnected;ARMCode.WebResultsCsv=()=>MeasurementResults.BlockCsv(results.Snapshot());
                 // These subscriptions replace the native Chart display, not the measurement producer.
                 Control.WebMeasurementStarting=BeginMeasurement;Control.WebMeasurementFinished=EndMeasurement;
                 DataChart.fs.intevent+=ResetPoints;DataChart.fs.intstrstrevent+=AppendPoint;
             }catch{Dispose();throw;}
         }
-        private static string MetricFor(string test){return test=="VCOM"||test=="Flicker"?(CA410.FMAcheck=="true"?"FMA":"JEITA"):"Lv";}
+        private static string MetricFor(string test){return test=="VCOM"||test=="Flicker"||test=="MultiScan Flicker"?(CA410.FMAcheck=="true"?"FMA":"JEITA"):"Lv";}
         private void CompleteCurrent(){if(currentGroup!=null)currentGroup.completed=true;}
         internal void BeginMeasurement(string test){
             if(currentGroup==null||currentGroup.completed||currentGroup.testKey!=test||currentGroup.metric!=MetricFor(test)||results.IsDeleted(currentGroup.runId)){
@@ -53,12 +53,12 @@ namespace Testplan {
             CompleteCurrent();points.Clear();
             if(renumberPending&&!results.Raw.Any(g=>!g.completed)){nextDisplay=0;batch++;renumberPending=false;}
             var test=DataChart.CurrentTest??"";var metric=MetricFor(test);
-            currentGroup=new WebMeasurementGroup{runId=++nextGroup,displayNumber=++nextDisplay,batch=batch,completed=false,expectedCount=DataChart.ExpectedCount,testKey=test,title=test,metric=metric,unit=metric=="FMA"?"%":metric=="JEITA"?"dB":"cd/m²",hex=!(test=="Gamma"||test=="Lv"||test=="Flicker"),axisX=test=="Gamma"?"灰阶（0–255）":(test=="Lv"||test=="Flicker")?"采样序号":"参数码值（HEX）"};results.Raw.Add(currentGroup);
+            currentGroup=new WebMeasurementGroup{runId=++nextGroup,displayNumber=++nextDisplay,batch=batch,completed=false,expectedCount=DataChart.ExpectedCount,testKey=test,title=test,metric=metric,unit=metric=="FMA"?"%":metric=="JEITA"?"dB":"cd/m²",hex=!(test=="Gamma"||test=="Lv"||test=="Flicker"||test.StartsWith("MultiScan ")),axisX=test=="Gamma"?"灰阶（0–255）":(test=="Lv"||test=="Flicker"||test.StartsWith("MultiScan "))?"采样序号":"参数码值（HEX）"};results.Raw.Add(currentGroup);
         }
         private void AppendPoint(int series,string x,string y){AppLicense.Ensure();double value;if(!double.TryParse(y,NumberStyles.Float,CultureInfo.CurrentCulture,out value)||double.IsNaN(value)||double.IsInfinity(value))throw new InvalidOperationException("原测量结果不是有效数值。");
             if(currentGroup==null||currentGroup.completed||results.IsDeleted(currentGroup.runId)||currentGroup.testKey!=DataChart.CurrentTest||currentGroup.metric!=MetricFor(DataChart.CurrentTest))ResetPoints(series);
             int index=currentGroup.points.Count+1;if(!currentGroup.hex&&currentGroup.testKey!="Gamma")x=index.ToString(CultureInfo.InvariantCulture);
-            points.Add(new WebPoint{index=index,x=x,y=value});currentGroup.points.Add(new WebPoint{index=index,x=x,y=value});
+            points.Add(new WebPoint{index=index,x=x,y=value,parameters=Control.WebScanParameters});currentGroup.points.Add(new WebPoint{index=index,x=x,y=value,parameters=Control.WebScanParameters});
         }
         internal static bool ResultEdit(string op){return op=="results.deleteGroups"||op=="results.deletePoints"||op=="results.undo";}
         internal string ExportSnapshot(WebArguments args){
@@ -87,6 +87,7 @@ namespace Testplan {
         internal WebState Snapshot(){
             AppLicense.Ensure();if(disposed)throw new ObjectDisposedException("WorkspaceBackend");
             var state=new WebState{authorized=true,busy=Busy,account=AppLicense.Account,edition=AppLicense.Edition,test=currentGroup!=null?currentGroup.testKey:DataChart.CurrentTest,runningRecipe=RunningRecipe,paused=recipe.WebPaused,pauseRequested=recipe.WebPauseRequested};
+            state.fields["recipe.scanPoint"]=recipe.WebScanPoint.ToString(CultureInfo.InvariantCulture);
             serial.WebRead(state);meter.WebRead(state);arm.WebRead(state);recipe.WebRead(state);pattern.WebRead(state);
             state.currentRunId=currentGroup!=null?currentGroup.runId:0;state.resultUndoCount=results.UndoCount;state.points.AddRange(results.Snapshot().Where(g=>g.runId==state.currentRunId).SelectMany(g=>g.points));
             state.metric=(state.test=="VCOM"||state.test=="Flicker")?(CA410.FMAcheck=="true"?"FMA":"JEITA"):"Lv";state.unit=state.metric=="FMA"?"%":state.metric=="JEITA"?"dB":"cd/m²";
@@ -115,6 +116,10 @@ namespace Testplan {
             if(Busy&&IsPatternOperation(operation))return ExecutePausedPattern(request);
             if(Busy&&operation!="state")throw new InvalidOperationException("配方或设备操作进行中，请先停止后再修改。");
             if(operation=="state")return new WebReply{id=request.id,ok=true,state=Snapshot()};
+            if(operation=="serial.readDeviceInfo"){
+                serial.WebReadDeviceInfo();
+                return new WebReply{id=request.id,ok=true,state=Snapshot()};
+            }
             var args=request.args??new WebArguments();
             serial.WebApply(args.fields);meter.WebApply(args.fields);arm.WebApply(args.fields);recipe.WebApply(args);pattern.WebApply(args.fields);
             if(operation=="recipe.run"||operation=="recipe.current"||operation=="recipe.step")arm.WebPrepareModuleIndex();

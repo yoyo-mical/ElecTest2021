@@ -149,6 +149,7 @@
     <Compile Include="WebHost\BackendAdapters.cs" />
     <Compile Include="WebHost\MeasurementResults.cs" />
     <Compile Include="WebHost\NativeScriptCompiler.cs" />
+    <Compile Include="WebHost\RecipeMultiScan.cs" />
     <Compile Include="WebHost\NativePresets.cs" />
     <Compile Include="WebHost\SerialJournal.cs" />
     <Compile Include="WebHost\WorkspaceBackend.cs" />

@@ -36,6 +36,12 @@ namespace Testplan {
         internal void WebReceive(byte[] bytes,int bootGeneration){webBootInfo.Enqueue(bytes,bootGeneration);WebJournal("RX",bytes);lock(webRxLock){webRxTotal+=bytes.Length;if(bytes.Length>=WebRxLimit){webRx.Clear();webRx.AddRange(bytes.Skip(bytes.Length-WebRxLimit));}else{int excess=webRx.Count+bytes.Length-WebRxLimit;if(excess>0)webRx.RemoveRange(0,excess);webRx.AddRange(bytes);}}}
         internal void WebReadRx(WebState state){state.bootInfo=webBootInfo.Snapshot();lock(webRxLock){state.serialJournal=WebJournalForUi();state.serialRxHex=BitConverter.ToString(webRx.ToArray()).Replace('-',' ');state.serialRxTotal=webRxTotal;state.serialRxDropped=webRxTotal-webRx.Count;}}
         internal void WebClearRx(){lock(webRxLock){webRx.Clear();webRxTotal=0;}tbxRecvData.Clear();RecvDataTextL="";}
+        internal void WebReadDeviceInfo(){
+            if(!sp.IsOpen)throw new InvalidOperationException("请先连接串口。");
+            var payload=new byte[]{0xAA,0x03,0x0F,0x00,0x12,0x48};
+            WebWriteBytes(payload);
+            cntSend+=payload.Length;
+        }
         internal void WebSend(WebArguments args){
             var fields=args.fields??new Dictionary<string,string>();string text,mode,ending;
             fields.TryGetValue("serial.send",out text);fields.TryGetValue("serial.sendMode",out mode);fields.TryGetValue("serial.ending",out ending);

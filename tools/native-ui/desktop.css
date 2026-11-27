@@ -89,3 +89,6 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 #script-run-confirm .run-confirm-note{font-size:12px;color:var(--theme-muted);margin:12px 0 20px}
 #script-run-confirm .run-confirm-checkbox{display:flex;align-items:center;gap:8px;font-size:13px;width:max-content}#script-run-confirm input{width:15px;height:15px;margin:0}
 #script-run-confirm footer{display:flex;justify-content:flex-end;gap:10px;margin-top:23px}#script-run-confirm footer button{min-width:88px;padding:8px 15px}
+.device-info-backdrop,.device-info-dialog .device-info-mono,.device-info-dialog .device-info-timing td:first-child{font-family:inherit}
+.device-info-dialog button{font-family:inherit}
+.device-info-read-status{margin-right:auto;color:var(--theme-muted)}

@@ -59,6 +59,24 @@ class WebBackendChecks {
             try{var run=Request("recipe.run");run.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="Flicker"}};try{backend.Execute(run);}catch(InvalidOperationException ex){if(ex.Message!="paused-pattern fixture complete")throw;}}
             finally{Testplan.Control.WebMeasurementStarting=starting;}
             var unsupported=Request("pattern.preset");unsupported.args.pattern="preset.frame75white";Denied(()=>backend.Execute(unsupported),"preview-only three-quarter frame cannot send invented bytes");
+            var control=(Testplan.Control)typeof(WorkspaceBackend).GetFields(BindingFlags.Instance|BindingFlags.NonPublic).Single(f=>f.FieldType==typeof(Testplan.Control)).GetValue(backend);
+            var sdk=typeof(CA410).GetFields(BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Static).Where(f=>f.FieldType==typeof(object)).ToArray();
+            var oldSdk=sdk.ToDictionary(f=>f,f=>f.GetValue(null));var meterConnected=control.WebScanMeterConnected;
+            try{
+                foreach(var field in sdk)field.SetValue(null,new LuminanceSdkFixture());
+                control.WebScanMeterConnected=()=>true;
+                var scan=Request("recipe.run",new Dictionary<string,string>{{"arm.script","//VGH\n101 VGH\n//ENDVGH\n//VGL\n102 VGL\n//ENDVGL\n//CKH\n103 CKH\n//ENDCKH"}});
+                scan.args.recipeRuns=new List<WebTextRun>{new WebTextRun{text="MultiScan 0 Lv 01 VGL,VGH,GRAY 070340;080480"}};
+                backend.Execute(scan);
+                var result=backend.Snapshot().groups.Last();
+                Check(result.points.Count==2&&result.points[0].parameters=="VGL=07 / VGH=03 / Pattern 01 灰阶=64","multi-scan records each row's complete parameter set and one sample");
+                Check(MeasurementResults.BlockCsv(new List<WebMeasurementGroup>{result}).Contains("VGL=07 / VGH=03"),"multi-scan parameters survive measurement export");
+                scan.args.recipeRuns[0].text="MultiScan 0 Lv - VGL,VCOM 0703";
+                Denied(()=>backend.Execute(scan),"missing scan modules fail before writing any scan frame");
+            }finally{
+                control.WebScanMeterConnected=meterConnected;
+                foreach(var field in sdk)field.SetValue(null,oldSdk[field]);
+            }
         } finally {UART.isOpen=false;UART.sp.Close();}
     }
     [STAThread]static void Main(string[] args){

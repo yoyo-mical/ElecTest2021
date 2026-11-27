@@ -49,8 +49,8 @@ with sync_playwright() as p:
  assert page.evaluate("savedBootHeader===document.querySelector('.boot-device-value')"), 'VCOM updates must not rebuild identity header'
 
  # Only the modal receives focus; Escape doesn't alter a focused panel underneath it.
- assert page.locator('#workspace').evaluate('(e)=>e.inert');page.locator('.device-info-footer button').focus();page.keyboard.press('Tab');assert page.locator('.device-info-close').evaluate('(e)=>e===document.activeElement')
- page.locator('.device-info-footer button').click();assert not page.locator('#workspace').evaluate('(e)=>e.inert')
+ assert page.locator('#workspace').evaluate('(e)=>e.inert');page.locator('.device-info-footer button:last-child').focus();page.keyboard.press('Tab');assert page.locator('.device-info-close').evaluate('(e)=>e===document.activeElement')
+ page.locator('.device-info-footer button:last-child').click();assert not page.locator('#workspace').evaluate('(e)=>e.inert')
  page.screenshot(path=str(out/'05-main-fw-only.png'))
  partial={**binfo,'revision':3,'bootStartSeen':False,'incomplete':True};page.evaluate('data=>testPush({bootInfo:data,busy:true,runningRecipe:true})',partial);page.click('#device-info');assert page.locator('.device-info-state').inner_text()=='信息不完整';assert page.locator('#run-state').inner_text()=='正在执行';page.keyboard.press('Escape')
  assert page.evaluate('JSON.stringify([...fields].map(([k,e])=>[k,e.type==="checkbox"?e.checked:e.value]))')==initial
@@ -69,5 +69,13 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':width,'height':980});page.wait_for_timeout(80)
   credit=page.locator('.topbar .brand span');assert credit.is_visible() and credit.inner_text()=='Design by Wuhao Studio'
   assert credit.evaluate('(e)=>e.getBoundingClientRect().right<=document.querySelector(".top-right").getBoundingClientRect().left'), 'studio credit must not overlap right controls'
+ page.evaluate('testPush({serialConnected:true})')
+ page.click('#device-info')
+ page.click('.device-info-read')
+ assert page.locator('.device-info-read-status').inner_text()=='读取中…'
+ assert page.evaluate('testRequests.at(-1).operation')=='serial.readDeviceInfo'
+ page.evaluate('data=>testPush({bootInfo:data})',{**a,'session':3,'configReads':1,'fields':{**a['fields'],'fw':'READBACK_FW'}})
+ assert page.locator('.device-info-read-status').inner_text()=='已更新设备信息。'
+ assert 'READBACK_FW' in page.locator('.device-info-content').inner_text()
  assert not errors,errors;browser.close()
 print('PASS native parser JSON -> metadata/dialog, missing fields and zeros, no-info guidance, live updates, no device requests or parameter changes, busy viewing, focus/escape, four themes and narrow/large-font wrapping')

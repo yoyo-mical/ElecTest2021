@@ -26,11 +26,12 @@
   for(const table of [view.querySelector('table'),legacy.querySelector('table')])new ResizeObserver(()=>queueFollow(table)).observe(table.closest('.measurement-scroll'));
   function renderCurrent(){
     const table=document.getElementById('measurement-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const head=element('tr');
-    ['序号',current.axisX,current.metric+' / '+current.unit,'标记'].forEach(x=>head.append(element('th',x)));
+    const showParameters=current.points.some(point=>point.parameters);
+    ['序号',current.axisX,current.metric+' / '+current.unit,...(showParameters?['扫描参数']:[]),'标记'].forEach(x=>head.append(element('th',x)));
     table.tHead.replaceChildren(head);table.tBodies[0].replaceChildren();
     current.points.forEach((point,i)=>{
       const row=element('tr');row.dataset.pointIndex=String(i);row.tabIndex=0;row.classList.toggle('selected',i===current.selectedIndex);
-      [point.index,point.x,value(current,point),i===current.points.length-1?'最新点':''].forEach(x=>row.append(element('td',x)));
+      [point.index,point.x,value(current,point),...(showParameters?[point.parameters||'']:[]),i===current.points.length-1?'最新点':''].forEach(x=>row.append(element('td',x)));
       row.title='选择曲线中的同一个数据点';row.onclick=()=>api.selectPoint(i);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();api.selectPoint(i);}};
       table.tBodies[0].append(row);
     });

@@ -9,12 +9,12 @@ using System.Threading;
 
 namespace Testplan {
     [DataContract] internal sealed class WebBootInfo {
-        [DataMember] public long revision,droppedBytes;
+        [DataMember] public long revision,droppedBytes,configReads;
         [DataMember] public int session,bootCount;
         [DataMember] public bool connected,captured,bootStartSeen,ready,incomplete;
         [DataMember] public string port="",receivedUtc="";
         [DataMember] public Dictionary<string,string> fields=new Dictionary<string,string>();
-        internal WebBootInfo Copy(){return new WebBootInfo{revision=revision,droppedBytes=droppedBytes,session=session,bootCount=bootCount,connected=connected,captured=captured,bootStartSeen=bootStartSeen,ready=ready,incomplete=incomplete,port=port,receivedUtc=receivedUtc,fields=new Dictionary<string,string>(fields)};}
+        internal WebBootInfo Copy(){return new WebBootInfo{revision=revision,droppedBytes=droppedBytes,configReads=configReads,session=session,bootCount=bootCount,connected=connected,captured=captured,bootStartSeen=bootStartSeen,ready=ready,incomplete=incomplete,port=port,receivedUtc=receivedUtc,fields=new Dictionary<string,string>(fields)};}
     }
 
     // Incremental line parser. No device IO, UI access, timeout polling or replay of the RX window.
@@ -29,6 +29,7 @@ namespace Testplan {
         private static readonly Regex Start=Pattern(@"\bEnter\s*:\s*Board_Init\s*\(\s*\)");
         private static readonly Regex Identity=Pattern(@"\b(Project|IC)\s*:\s*([A-Z0-9_.+\-]{1,128})(?=\s|$)");
         private static readonly Regex Firmware=Pattern(@"\bCODE\s+VERSION\s*:\s*([A-Z0-9_.+\-]{1,128})(?=\s|$)");
+        private static readonly Regex Config=Pattern(@"^\s*\*\*##[A-Z0-9_.+\-]{1,128}\$([A-Z0-9_.+\-]{1,128})\$([A-Z0-9_.+\-]{1,128})\$([A-Z0-9_.+\-]{1,128})\$");
         private static readonly Regex Clock=Pattern(@"\bSystemCoreClock\s*=\s*(\d{1,12})\s*Hz\b");
         private static readonly Regex Gpu=Pattern(@"(?:\*#\*#|^)\s*ver\s+(0x[0-9A-F]{1,16})\b");
         private static readonly Regex TestMode=Pattern(@"(?:TEST\s+MODE\s*=|TEST\s+MODE\s+is)\s*([A-Z0-9_.+\-]{1,80})");
@@ -59,10 +60,18 @@ namespace Testplan {
             }
         }
         private void Set(string key,string value){info.fields[key]=value;info.captured=true;info.receivedUtc=DateTime.UtcNow.ToString("o",CultureInfo.InvariantCulture);info.revision++;}
-        private void NewBoot(bool explicitStart){int count=info.bootCount+(explicitStart?1:0);long revision=info.revision;info=new WebBootInfo{bootCount=count,bootStartSeen=explicitStart,revision=revision+1};}
+        private void NewBoot(bool explicitStart){int count=info.bootCount+(explicitStart?1:0);long revision=info.revision;info=new WebBootInfo{bootCount=count,bootStartSeen=explicitStart,configReads=info.configReads,revision=revision+1};}
         private void Process(string text){
             // Most test replies are not metadata: a bounded line, one pass, no full-log scan.
             if(Start.IsMatch(text)){NewBoot(true);return;}
+            var config=Config.Match(text);
+            if(config.Success){
+                Set("project",config.Groups[1].Value);
+                Set("ic",config.Groups[2].Value);
+                Set("fw",config.Groups[3].Value);
+                info.configReads++;
+                return;
+            }
             var identities=new Dictionary<string,string>();
             var firmware=Firmware.Match(text);if(firmware.Success)identities["fw"]=firmware.Groups[1].Value;
             foreach(Match identity in Identity.Matches(text))identities[identity.Groups[1].Value.Equals("IC",StringComparison.OrdinalIgnoreCase)?"ic":"project"]=identity.Groups[2].Value;

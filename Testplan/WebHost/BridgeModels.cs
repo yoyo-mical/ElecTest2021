@@ -33,6 +33,7 @@ namespace Testplan {
         [DataMember] public string color;
     }
     [DataContract] internal sealed class WebPoint {
+        [DataMember(EmitDefaultValue=false)] public string parameters;
         [DataMember] public int index;
         [DataMember] public string x;
         [DataMember] public double y;

@@ -1,0 +1,58 @@
+.lab-product{display:flex;align-items:center;gap:6px;white-space:nowrap}.lab-product select{min-width:105px}
+#recipe-lab{flex:none;border:1px solid var(--theme-border);border-radius:7px;padding:6px 8px;max-height:220px;overflow:auto}
+#recipe.expanded #recipe-lab{max-height:54vh}
+#recipe-lab summary{cursor:pointer;font-weight:600}
+.lab-tools,.lab-axes,.lab-axis{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
+.lab-axes label,.lab-tools label{display:inline-flex;align-items:center;gap:4px}
+.lab-axis b{min-width:105px}.lab-axis input{width:60px}
+#lab-settings textarea{width:100%;resize:vertical}
+#lab-result{max-height:150px;overflow:auto;margin-top:6px}
+#lab-result table{width:100%;border-collapse:collapse}
+#lab-result th,#lab-result td{padding:3px 7px;border-bottom:1px solid var(--theme-border);text-align:left}
+#lab-status{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px}
+.lab-context{display:flex;gap:8px;align-items:center;padding:5px 10px;flex:none}
+.lab-context label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.lab-hide-format{display:none!important}
+#recipe-lab[hidden],.lab-points[hidden],.lab-split[hidden]{display:none!important}
+#recipe.expanded.lab-editing .recipe-workspace{grid-template-columns:minmax(235px,24%) 10px minmax(0,1fr) 10px minmax(220px,var(--lab-points,32%))}
+#recipe.expanded.lab-editing .recipe-workspace-left{display:flex;flex-direction:column;overflow:auto}
+#recipe.expanded #recipe-lab{max-height:none}
+.lab-points{min-width:0;min-height:0;overflow:auto;border:1px solid var(--theme-border);border-radius:7px;padding:10px}
+#recipe.expanded .lab-points #lab-result{max-height:none}
+.lab-points textarea{width:100%;resize:vertical}
+.lab-split{cursor:col-resize;touch-action:none;display:grid;place-items:center}
+.lab-split::before{content:'';width:3px;height:40px;background:var(--theme-border);border-radius:4px}
+.lab-split:hover::before,.lab-split:focus-visible::before{background:#8dbaf5}
+#lab-frame{white-space:pre-wrap;overflow-wrap:anywhere}
+#recipe:not(.expanded) .lab-points{max-height:120px;flex:none}
+#recipe.expanded .lab-axis{gap:4px}.lab-axis b{flex-basis:100%}
+#recipe.expanded .lab-axis input{width:42px}
+#recipe .lab-context{margin-right:auto;flex-wrap:wrap;padding:0 8px}
+#recipe:not(.expanded) .lab-context{order:1}
+#recipe .recipe-run-controls{border:0!important;outline:0;box-shadow:none;background:transparent;padding:0}
+#recipe .recipe-arrange-tools .recipe-modes{display:flex;gap:4px}
+#recipe #recipe-mode-note,#recipe.expanded .lab-group .recipe-step-heading,#recipe.expanded .lab-group .control-inputs>summary{display:none}
+#recipe.expanded .recipe-workspace-left{display:flex;flex-direction:column;overflow:auto;gap:8px}
+#recipe.expanded .recipe-workspace-left>:not(#recipe-lab){display:block!important}
+#recipe.expanded .recipe-workspace-left>#recipe-workspace-y-split{display:none!important}
+#recipe.expanded .recipe-workspace-left>fieldset{flex:none}
+#recipe .lab-group,#recipe #recipe-lab{min-width:0;border:1px solid var(--theme-border);border-radius:7px;padding:6px 9px}
+#recipe .lab-group legend,#recipe #recipe-lab legend{padding:0 5px;font-weight:650}
+#recipe.expanded .lab-group .recipe-settings,#recipe.expanded .lab-group .control-inputs{padding:3px 0;border:0;background:transparent}
+#recipe .lab-running-point td{background:var(--theme-tint);color:var(--theme-text);font-weight:650}
+#recipe .lab-running-point td:first-child{box-shadow:inset 3px 0 #8dbaf5}
+#recipe .panel-header{height:auto;min-height:36px;flex-wrap:wrap;row-gap:5px}
+#recipe .panel-header .lab-context{flex:0 1 auto;min-width:0;gap:6px}
+#recipe .lab-context button,#recipe .lab-context label{flex:0 0 auto;width:auto;max-width:none;white-space:nowrap}
+#recipe .lab-context select{width:auto;min-width:110px}
+#recipe .lab-context+#recipe-actions{margin-left:auto}
+#lab-entry p{margin:8px 0 4px}
+#lab-entry textarea{min-height:86px;font:inherit}
+#lab-entry small{display:block;color:var(--theme-muted);margin:5px 0}
+#recipe fieldset.lab-collapsed>:not(legend){display:none!important}
+.lab-group-toggle{font:inherit;background:transparent;border:0;padding:1px 2px;min-height:0}
+.lab-group-toggle::before{content:'▾';margin-right:5px}
+.lab-group-toggle[aria-expanded=false]::before{content:'▸'}
+.lab-axes{display:grid;gap:7px}
+.lab-code-category{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.lab-code-category>b{flex-basis:100%;font-size:11px;color:var(--theme-muted)}

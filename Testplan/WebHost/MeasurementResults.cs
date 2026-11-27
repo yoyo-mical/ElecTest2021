@@ -14,7 +14,7 @@ namespace Testplan {
         internal bool IsDeleted(int id){return deleted.Contains(id);}
         internal int UndoCount {get{return history.Count;}}
         private void Remember(){history.Add(new Edit{groups=new HashSet<int>(deleted),points=removed.ToDictionary(k=>k.Key,k=>new HashSet<int>(k.Value))});if(history.Count>20)history.RemoveAt(0);}
-        internal List<WebMeasurementGroup> Snapshot(bool includeDeleted=false){return Raw.Where(g=>includeDeleted||!deleted.Contains(g.runId)).Select(g=>new WebMeasurementGroup{runId=g.runId,displayNumber=g.displayNumber,batch=g.batch,completed=g.completed,testKey=g.testKey,title=g.title,metric=g.metric,unit=g.unit,axisX=g.axisX,hex=g.hex,decimals=g.decimals,expectedCount=g.expectedCount,sourcePointCount=g.points.Count,deleted=deleted.Contains(g.runId),points=deleted.Contains(g.runId)?new List<WebPoint>():g.points.Where(p=>!removed.ContainsKey(g.runId)||!removed[g.runId].Contains(p.index)).Select(p=>new WebPoint{index=p.index,x=p.x,y=p.y}).ToList()}).ToList();}
+        internal List<WebMeasurementGroup> Snapshot(bool includeDeleted=false){return Raw.Where(g=>includeDeleted||!deleted.Contains(g.runId)).Select(g=>new WebMeasurementGroup{runId=g.runId,displayNumber=g.displayNumber,batch=g.batch,completed=g.completed,testKey=g.testKey,title=g.title,metric=g.metric,unit=g.unit,axisX=g.axisX,hex=g.hex,decimals=g.decimals,expectedCount=g.expectedCount,sourcePointCount=g.points.Count,deleted=deleted.Contains(g.runId),points=deleted.Contains(g.runId)?new List<WebPoint>():g.points.Where(p=>!removed.ContainsKey(g.runId)||!removed[g.runId].Contains(p.index)).Select(p=>new WebPoint{index=p.index,x=p.x,y=p.y,parameters=p.parameters}).ToList()}).ToList();}
         internal void DeleteGroups(int[] ids){if(ids==null||ids.Length==0)throw new InvalidOperationException("请选择测量组。");if(ids.Any(id=>!Raw.Any(g=>g.runId==id)))throw new InvalidOperationException("测量组不存在。");if(ids.Any(id=>Raw.Any(g=>g.runId==id&&!g.completed)))throw new InvalidOperationException("正在采集的组不能删除，请选择已结束的组。");Remember();foreach(int id in ids)deleted.Add(id);}
         internal void DeletePoints(int id,int[] ids){var g=Raw.SingleOrDefault(x=>x.runId==id);if(g==null||deleted.Contains(id)||ids==null||ids.Length==0||ids.Any(n=>!g.points.Any(p=>p.index==n)))throw new InvalidOperationException("测量点不存在。");if(!g.completed)throw new InvalidOperationException("正在采集的组不能删除测量点。");Remember();if(!removed.ContainsKey(id))removed[id]=new HashSet<int>();foreach(int n in ids)removed[id].Add(n);}
         internal void Undo(){if(history.Count==0)throw new InvalidOperationException("没有可撤销的删除。");var last=history[history.Count-1];if(Raw.Any(g=>!g.completed&&(deleted.Contains(g.runId)!=last.groups.Contains(g.runId)||!PointsEqual(g.runId,last.points))))throw new InvalidOperationException("本次撤销涉及正在采集的组，请等待该组结束。");history.RemoveAt(history.Count-1);deleted=last.groups;removed=last.points;}
@@ -24,10 +24,22 @@ namespace Testplan {
         internal static string ToCsv(List<WebMeasurementGroup> groups){if(!groups.Any(g=>g.points.Count>0))return "";var csv=new StringBuilder();csv.AppendLine("Group,Test,Index,Code,Metric,Unit,Value,Batch");foreach(var g in groups)foreach(var p in g.points)csv.AppendLine((g.displayNumber>0?g.displayNumber:g.runId)+","+Cell(g.testKey)+","+p.index+","+Cell(p.x)+","+Cell(g.metric)+","+Cell(g.unit)+","+p.y.ToString("R",CultureInfo.InvariantCulture)+","+g.batch);return csv.ToString();}
         internal static string BlockCsv(List<WebMeasurementGroup> groups){
             if(!groups.Any(g=>g.points.Count>0))return "";var csv=new StringBuilder();
-            csv.AppendLine(string.Join(",",groups.SelectMany(g=>new[]{Cell("第 "+g.displayNumber+" 组 · "+g.testKey+" · 批次 "+g.batch),"","",""})));
-            csv.AppendLine(string.Join(",",groups.SelectMany(g=>new[]{"Index",Cell(g.axisX),Cell(g.metric+" / "+g.unit),""})));
-            for(int i=0;i<groups.Max(g=>g.points.Count);i++)csv.AppendLine(string.Join(",",groups.SelectMany(g=>i<g.points.Count?new[]{g.points[i].index.ToString(),Cell(g.points[i].x),g.points[i].y.ToString("R",CultureInfo.InvariantCulture),""}:new[]{"","","",""})));
+            var includeParameters=groups.Any(g=>g.points.Any(p=>!string.IsNullOrEmpty(p.parameters)));
+            csv.AppendLine(string.Join(",",groups.SelectMany(g=>Columns(new[]{Cell("第 "+g.displayNumber+" 组 · "+g.testKey+" · 批次 "+g.batch),"",""},includeParameters,""))));
+            csv.AppendLine(string.Join(",",groups.SelectMany(g=>Columns(new[]{"Index",Cell(g.axisX),Cell(g.metric+" / "+g.unit)},includeParameters,Cell("扫描参数")))));
+            for(int i=0;i<groups.Max(g=>g.points.Count);i++){
+                int index=i;
+                csv.AppendLine(string.Join(",",groups.SelectMany(g=>{
+                    var point=index<g.points.Count?g.points[index]:null;
+                    return Columns(point==null?new[]{"","",""}:new[]{point.index.ToString(),Cell(point.x),point.y.ToString("R",CultureInfo.InvariantCulture)},includeParameters,point==null?"":Cell(point.parameters));
+                })));
+            }
             return csv.ToString();
+        }
+        private static IEnumerable<string> Columns(string[] core,bool includeParameters,string parameters){
+            foreach(var value in core)yield return value;
+            if(includeParameters)yield return parameters;
+            yield return "";
         }
     }
 }

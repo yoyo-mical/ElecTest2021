@@ -463,7 +463,7 @@ namespace Testplan
         private string reset = "AA 97 0F 00 12 48";
         internal static Action<string> WebMeasurementStarting,WebMeasurementFinished;
         private void controlCodeRun(string str) {
-            string test=str.Trim();bool measurement=new[]{"VCOM","VGH","VGL","CKV","CKH","Gamma","Lv","Flicker"}.Contains(test);
+            string test=str.Trim();bool measurement=new[]{"VCOM","VGH","VGL","CKV","CKH","Gamma","Lv","Flicker","MultiScan"}.Contains(test);
             if(!measurement&&new[]{"Save","Read","DownLoad","Pattern","Position"}.Contains(test)&&WebMeasurementFinished!=null)WebMeasurementFinished(test);
             if(measurement&&WebMeasurementStarting!=null)WebMeasurementStarting(test);
             try { controlCodeRunCore(str); }
@@ -476,6 +476,7 @@ namespace Testplan
             DataChart.CurrentTest = str.Trim();
             switch (str)
             {
+                case " MultiScan": RunMultiScan();break;
                 case " DelayMs":
                     {uint ms;if(arrstr.Length<2||!uint.TryParse(arrstr[1],out ms)||ms>1000000)throw new InvalidOperationException("DelayMs等待时间无效。");TimeDelay(ms);break;}
                 case " Delay":
