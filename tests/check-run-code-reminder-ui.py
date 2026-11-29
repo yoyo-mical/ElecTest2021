@@ -17,7 +17,7 @@ with sync_playwright() as p:
  q.goto('https://electest.local/index.html');q.wait_for_timeout(120);setup();click()
  assert q.locator('#script-run-confirm').is_visible() and sends()==0
  assert q.evaluate('document.activeElement.id')=='script-run-cancel'
- assert q.locator('#script-run-confirm .run-confirm-values>div').count()==6
+ assert q.locator('#script-run-confirm tbody tr').count()==6
  q.screenshot(path=str(shots/'main-run-code-confirm.png'))
  q.locator('#script-run-confirm').screenshot(path=str(shots/'run-code-confirm-detail.png'))
  q.check('#script-run-no-remind');q.click('#script-run-cancel');assert sends()==0

@@ -23,7 +23,7 @@ namespace Testplan {
         private bool renumberPending;
         internal bool RunningRecipe {get;private set;}
         internal bool Busy {get;private set;}
-        internal static readonly HashSet<string> Operations=new HashSet<string>(StringComparer.Ordinal){"state","set","chart.export","serial.connect","serial.scan","serial.send","serial.readDeviceInfo","serial.clear","meter.connect","meter.disconnect","meter.measure","arm.format","arm.comment","arm.download","arm.clear","sheet.export","sheet.clear","recipe.run","recipe.current","recipe.step","recipe.format","recipe.add","recipe.up","recipe.down","recipe.clear","recipe.import","recipe.export","recipe.browse","pattern.select","pattern.rgb","pattern.gray","pattern.back","pattern.preset","results.export","results.deleteGroups","results.deletePoints","results.undo","serial.logExport","serial.logMode"};
+        internal static readonly HashSet<string> Operations=new HashSet<string>(StringComparer.Ordinal){"state","set","project.open","project.save","chart.export","serial.connect","serial.scan","serial.send","serial.readDeviceInfo","serial.clear","meter.connect","meter.disconnect","meter.measure","arm.format","arm.comment","arm.download","arm.clear","sheet.export","sheet.clear","recipe.run","recipe.current","recipe.step","recipe.format","recipe.add","recipe.up","recipe.down","recipe.clear","recipe.import","recipe.export","recipe.browse","pattern.select","pattern.rgb","pattern.gray","pattern.back","pattern.preset","results.export","results.deleteGroups","results.deletePoints","results.undo","serial.logExport","serial.logMode"};
         internal WorkspaceBackend(){
             AppLicense.Ensure();
             try{serial=new UART();meter=new CA410();arm=new ARMCode();recipe=new Control();pattern=new Pattern();
@@ -53,7 +53,7 @@ namespace Testplan {
             CompleteCurrent();points.Clear();
             if(renumberPending&&!results.Raw.Any(g=>!g.completed)){nextDisplay=0;batch++;renumberPending=false;}
             var test=DataChart.CurrentTest??"";var metric=MetricFor(test);
-            currentGroup=new WebMeasurementGroup{runId=++nextGroup,displayNumber=++nextDisplay,batch=batch,completed=false,expectedCount=DataChart.ExpectedCount,testKey=test,title=test,metric=metric,unit=metric=="FMA"?"%":metric=="JEITA"?"dB":"cd/m²",hex=!(test=="Gamma"||test=="Lv"||test=="Flicker"||test.StartsWith("MultiScan ")),axisX=test=="Gamma"?"灰阶（0–255）":(test=="Lv"||test=="Flicker"||test.StartsWith("MultiScan "))?"采样序号":"参数码值（HEX）"};results.Raw.Add(currentGroup);
+            currentGroup=new WebMeasurementGroup{runId=++nextGroup,displayNumber=++nextDisplay,batch=batch,completed=false,expectedCount=DataChart.ExpectedCount,testKey=test,title=test,metric=metric,unit=metric=="FMA"?"%":metric=="JEITA"?"dB":"cd/m²",hex=!(test=="Gamma"||test=="Lv"||test=="Flicker"||test.StartsWith("MultiScan ")),axisX=test=="Gamma"?"灰阶（0–255）":test.StartsWith("MultiScan ")?"测点序号":(test=="Lv"||test=="Flicker")?"采样序号":"参数码值（HEX）"};results.Raw.Add(currentGroup);
         }
         private void AppendPoint(int series,string x,string y){AppLicense.Ensure();double value;if(!double.TryParse(y,NumberStyles.Float,CultureInfo.CurrentCulture,out value)||double.IsNaN(value)||double.IsInfinity(value))throw new InvalidOperationException("原测量结果不是有效数值。");
             if(currentGroup==null||currentGroup.completed||results.IsDeleted(currentGroup.runId)||currentGroup.testKey!=DataChart.CurrentTest||currentGroup.metric!=MetricFor(DataChart.CurrentTest))ResetPoints(series);
@@ -108,6 +108,7 @@ namespace Testplan {
             pattern.WebApply(args.fields);pattern.WebAction(request.operation,args);
             return new WebReply{id=request.id,ok=true,state=Snapshot()};
         }
+        private readonly ProjectWorkbook projectWorkbook=new ProjectWorkbook();
         internal WebReply Execute(WebRequest request){
             AppLicense.Ensure();if(disposed)throw new ObjectDisposedException("WorkspaceBackend");
             var operation=request.operation;
@@ -121,6 +122,11 @@ namespace Testplan {
                 return new WebReply{id=request.id,ok=true,state=Snapshot()};
             }
             var args=request.args??new WebArguments();
+            if(operation=="project.open")return new WebReply{id=request.id,ok=true,projectTables=projectWorkbook.Open()};
+            if(operation=="project.save"){
+                projectWorkbook.Save(args.projectRow,args.savePath);
+                return new WebReply{id=request.id,ok=true};
+            }
             serial.WebApply(args.fields);meter.WebApply(args.fields);arm.WebApply(args.fields);recipe.WebApply(args);pattern.WebApply(args.fields);
             if(operation=="recipe.run"||operation=="recipe.current"||operation=="recipe.step")arm.WebPrepareModuleIndex();
             bool execution=operation=="recipe.run"||operation=="recipe.current"||operation=="recipe.step";

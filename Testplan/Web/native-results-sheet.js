@@ -17,6 +17,19 @@
   legacy.innerHTML='<div class="measurement-toolbar"><span>全部测量组 · 参数码值 / 测量值</span><button type="button" id="sheet-export-all">导出全部 CSV</button><button type="button" id="sheet-clear-records">删除全部组</button></div><p class="measurement-note">沿用原版码值／测量值成对列；不同测试组并排保存。所有数值为原始测量值。</p><div class="measurement-scroll"><table id="measurement-all-table"><thead></thead><tbody></tbody></table><p id="measurement-all-empty" hidden>暂无保存记录，新一轮采样将重新记录。</p></div><p class="measurement-note" id="measurement-all-status" role="status"></p>';
   function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);return e;}
   function value(group,point){return point.y.toFixed(group.decimals);}
+  function parameterValues(point){
+    return new Map((point?.parameters||'').split(' / ').filter(part=>part.includes('=')).map(part=>{
+      const index=part.indexOf('='),name=part.slice(0,index);
+      const label=name==='Pattern 00 灰阶'?'纯色灰阶（DEC）':name.startsWith('Pattern ')?'背景灰阶（DEC）':name+'（HEX）';
+      return [label,part.slice(index+1)];
+    }));
+  }
+  function parameterColumns(group){return [...new Set(group.points.flatMap(point=>[...parameterValues(point).keys()]))];}
+  function headers(group,columns){return [columns.length?'测点':group.axisX,...columns,group.metric+' / '+group.unit];}
+  function pointCells(group,point,columns){
+    const parameters=parameterValues(point);
+    return point?[point.x,...columns.map(name=>parameters.get(name)||''),value(group,point)]:Array(columns.length+2).fill('');
+  }
   function groupTitle(group){return groupLabel(group)+' · '+group.title;}
   const followKeys=new WeakMap(),followTargets=new WeakMap(),pendingScroll=new WeakSet();
   function followTable(table,key,row,column){
@@ -26,12 +39,12 @@
   for(const table of [view.querySelector('table'),legacy.querySelector('table')])new ResizeObserver(()=>queueFollow(table)).observe(table.closest('.measurement-scroll'));
   function renderCurrent(){
     const table=document.getElementById('measurement-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const head=element('tr');
-    const showParameters=current.points.some(point=>point.parameters);
-    ['序号',current.axisX,current.metric+' / '+current.unit,...(showParameters?['扫描参数']:[]),'标记'].forEach(x=>head.append(element('th',x)));
+    const columns=parameterColumns(current);
+    [...(columns.length?[]:['序号']),...headers(current,columns),'标记'].forEach(x=>head.append(element('th',x)));
     table.tHead.replaceChildren(head);table.tBodies[0].replaceChildren();
     current.points.forEach((point,i)=>{
       const row=element('tr');row.dataset.pointIndex=String(i);row.tabIndex=0;row.classList.toggle('selected',i===current.selectedIndex);
-      [point.index,point.x,value(current,point),...(showParameters?[point.parameters||'']:[]),i===current.points.length-1?'最新点':''].forEach(x=>row.append(element('td',x)));
+      [...(columns.length?[]:[point.index]),...pointCells(current,point,columns),i===current.points.length-1?'最新点':''].forEach(x=>row.append(element('td',x)));
       row.title='选择曲线中的同一个数据点';row.onclick=()=>api.selectPoint(i);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();api.selectPoint(i);}};
       table.tBodies[0].append(row);
     });
@@ -44,16 +57,17 @@
   function renderAll(){
     const table=document.getElementById('measurement-all-table'),scroll=table.closest('.measurement-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;const groups=retainedGroups();const first=element('tr'),second=element('tr');
     const index=element('th','序号');index.rowSpan=2;first.append(index);
-    groups.forEach(group=>{const header=element('th',groupTitle(group));header.colSpan=2;first.append(header);second.append(element('th',group.axisX),element('th',group.metric+' / '+group.unit));});
+    const columns=groups.map(parameterColumns);
+    groups.forEach((group,i)=>{const header=element('th',groupTitle(group));const labels=headers(group,columns[i]);header.colSpan=labels.length;first.append(header);second.append(...labels.map(label=>element('th',label)));});
     table.tHead.replaceChildren(first,second);table.tBodies[0].replaceChildren();
     const count=groups.reduce((n,g)=>Math.max(n,g.points.length),0);
     for(let i=0;i<count;i++){
       const row=element('tr');row.append(element('td',i+1));
-      groups.forEach(group=>{const point=group.points[i];row.append(element('td',point?point.x:''),element('td',point?value(group,point):''));});
+      groups.forEach((group,j)=>row.append(...pointCells(group,group.points[i],columns[j]).map(cell=>element('td',cell))));
       table.tBodies[0].append(row);
     }
     scroll.scrollTop=top;scroll.scrollLeft=left;
-    const latest=groups.at(-1);followTable(table,groups.map(g=>g.runId+':'+g.points.length).join('|'),(latest?.points.length||0)-1,groups.length*2);
+    const latest=groups.at(-1);followTable(table,groups.map(g=>g.runId+':'+g.points.length).join('|'),(latest?.points.length||0)-1,columns.reduce((sum,n)=>sum+n.length+2,0));
     document.getElementById('measurement-all-empty').hidden=!!groups.length;
     document.getElementById('sheet-export-all').disabled=!groups.length;
     document.getElementById('sheet-clear-records').disabled=!groups.some(g=>edits.canEdit(g.runId));document.getElementById('sheet-clear-records').textContent=state?.busy?'删除已结束组':'删除全部组';
@@ -72,12 +86,14 @@
   function toCsv(scope){
     let rows=[];
     if(scope==='current'){
-      rows=[['序号',current.axisX,current.metric+' / '+current.unit,'数据来源'],...current.points.map(p=>[p.index,p.x,value(current,p),'实测'])];
+      const columns=parameterColumns(current);
+      rows=[[...(columns.length?[]:['序号']),...headers(current,columns),'数据来源'],...current.points.map(p=>[...(columns.length?[]:[p.index]),...pointCells(current,p,columns),'实测'])];
     }else{
       const groups=retainedGroups();if(!groups.length)return '';
-      rows=[['序号',...groups.flatMap(g=>[groupTitle(g)+' / '+g.axisX,groupTitle(g)+' / '+g.metric+' / '+g.unit])]];
+      const columns=groups.map(parameterColumns);
+      rows=[['序号',...groups.flatMap((g,j)=>headers(g,columns[j]).map(name=>groupTitle(g)+' / '+name))]];
       const count=groups.reduce((n,g)=>Math.max(n,g.points.length),0);
-      for(let i=0;i<count;i++)rows.push([i+1,...groups.flatMap(g=>g.points[i]?[g.points[i].x,value(g,g.points[i])]:['',''])]);
+      for(let i=0;i<count;i++)rows.push([i+1,...groups.flatMap((g,j)=>pointCells(g,g.points[i],columns[j]))]);
     }
     return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
   }

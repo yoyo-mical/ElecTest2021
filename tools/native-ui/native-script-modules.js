@@ -27,22 +27,107 @@
  let reminderPending=false;
  const restore=document.createElement('button');restore.type='button';restore.id='script-restore-run-reminder';restore.textContent='恢复下发提醒';restore.dataset.workspaceSecondary='true';toolbar.append(restore);
  restore.onclick=()=>{try{localStorage.removeItem(reminderKey);message('已恢复多模块 Run Code 下发提醒。');}catch(e){message('无法保存提醒设置，请检查本机存储。',true);}};
- async function confirmMultiple(values,source){
-  let active=source.replace(/\/\*[\s\S]*?\*\//g,'');const blocks=scan(active);
-  const plain=active.replace(/\/\/[^\n]*/g,'');
-  const involved=names.filter(n=>new RegExp('(?:^|\\s)'+n+'\\b','i').test(plain)||blocks[n]&&active.slice(blocks[n].bodyStart,blocks[n].bodyEnd).replace(/\/\/[^\n]*/g,'').trim());
-  let skip=false;try{skip=localStorage.getItem(reminderKey)==='true';}catch(e){}
-  if(involved.length<2||skip)return true;
+ const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+ const markers=/^\/\/(END)?(VGH|VGL|VCOM|CKV|CKH|EQ)$/i;
+ const placeholders=/(?:^|\s)(VGH|VGL|VCOM|CKV|CKH|EQ)\b/gi;
+ function dependencies(raw){return [...raw.matchAll(placeholders)].map(m=>m[1].toUpperCase());}
+ function sourceLines(text){
+  const source=text.replace(/\/\*[\s\S]*?\*\//g,'');
+  if(source.includes('/*')||source.includes('*/'))throw Error('块注释不完整');
+  scan(source);let owner=null;
+  return source.split('\n').map((line,i)=>{
+   const match=line.trim().match(markers);
+   if(match)owner=match[1]?null:match[2].toUpperCase();
+   const raw=line.replace(/\/\/.*$/,'').trim();
+   return {owner,raw,dependencies:dependencies(raw),line:i+1};
+  }).filter(line=>line.raw);
+ }
+ async function confirmMultiple(values,lines){
+  const involved=names.filter(n=>lines.some(line=>line.owner===n||line.dependencies.includes(n)));
+  const defaults=window.ElecProjectDefaults?.()||{};
+  let skip=false;try{skip=localStorage.getItem(reminderKey)==='true';}catch{}
+  const hasDefault=involved.some(name=>defaults[name]);
+  if(involved.length<2||skip&&!hasDefault)return {values,modules:null};
   const dialog=document.createElement('dialog');dialog.id='script-run-confirm';dialog.setAttribute('aria-labelledby','script-run-confirm-title');
-  dialog.innerHTML='<div class="run-confirm-heading"><span class="run-confirm-icon">!</span><div><h2 id="script-run-confirm-title">确认下发多个参数模块</h2><p>Run Code · 请核对当前参数</p></div></div><p class="run-confirm-description">本次将下发多个参数模块，并使用参数框当前值替换对应参数（包括 00）。请确认这些数值符合预期。</p><div class="run-confirm-values"></div><p class="run-confirm-note">以下为当前参数框数值，不代表设备默认值。</p><label class="run-confirm-checkbox"><input id="script-run-no-remind" type="checkbox">不再提示</label><footer><button id="script-run-cancel" autofocus>取消</button><button id="script-run-send" class="primary">确认下发</button></footer>';
-  for(const n of involved){const chip=document.createElement('div'),label=document.createElement('span'),v=document.createElement('b');label.textContent=n;v.textContent=values[n].toString(16).toUpperCase().padStart(2,'0');chip.append(label,v);dialog.querySelector('.run-confirm-values').append(chip);}
+  dialog.innerHTML='<div class="run-confirm-heading"><h2 id="script-run-confirm-title">Run Code · 下发确认</h2></div><p class="run-confirm-description">勾选本次要下发的 Code，填写 HEX 或使用项目默认值。</p><div class="run-confirm-table"><table><thead><tr><th>下发</th><th>Code</th><th>编辑器值（HEX）</th><th>项目默认值</th><th>下发值</th></tr></thead><tbody></tbody></table></div><p class="run-confirm-note" role="status"></p><label class="run-confirm-checkbox"><input id="script-run-no-remind" type="checkbox">不再提示</label><footer><button id="script-run-cancel" autofocus>取消</button><button id="script-run-send" class="primary">确认下发</button></footer>';
+  const body=dialog.querySelector('tbody'),note=dialog.querySelector('[role=status]'),send=dialog.querySelector('#script-run-send');
+  const cannotSplit=lines.some(line=>!line.owner);
+  const linked=involved.map(n=>new Set([n]));
+  for(const line of lines){
+   const group=[line.owner,...line.dependencies].filter(Boolean);
+   if(group.length>1){
+    const merged=new Set(group.flatMap(n=>[...linked[involved.indexOf(n)]]));
+    for(const n of merged)linked[involved.indexOf(n)]=merged;
+   }
+  }
+  const rows=involved.map((name,i)=>{
+   const row=body.insertRow(),check=document.createElement('input'),field=document.createElement('input');
+   check.type='checkbox';check.checked=true;check.disabled=cannotSplit;check.setAttribute('aria-label','下发 '+name);
+   field.value=hex(values[name]);field.maxLength=2;field.setAttribute('aria-label',name+' 下发 HEX 值');
+   row.insertCell().append(check);row.insertCell().textContent=name;row.insertCell().textContent=hex(values[name]);
+   const cell=row.insertCell(),useDefault=document.createElement('button');
+   useDefault.type='button';useDefault.textContent=defaults[name]?defaults[name].padStart(2,'0')+' · 使用':'未配置';
+   cell.append(useDefault);row.insertCell().append(field);
+   check.onchange=()=>{for(const other of rows)if(linked[i].has(other.name))other.check.checked=check.checked;refresh();};
+   field.oninput=()=>refresh();
+   useDefault.onclick=()=>{field.value=defaults[name].padStart(2,'0');refresh();};
+   return {name,check,field,useDefault};
+  });
+  function refresh(){
+   const selected=rows.filter(row=>row.check.checked),remind=dialog.querySelector('#script-run-no-remind');
+   for(const row of rows){row.field.disabled=!row.check.checked;row.useDefault.disabled=!row.check.checked||!defaults[row.name];}
+   const invalid=selected.some(row=>!/^[0-9A-F]{1,2}$/i.test(row.field.value.trim()));
+   send.disabled=!selected.length||invalid;
+   remind.disabled=hasDefault||selected.length!==rows.length||selected.some(row=>row.field.value!==hex(values[row.name]));
+   if(remind.disabled)remind.checked=false;
+   note.textContent=invalid?'请输入 00–FF 的十六进制值。':cannotSplit?'脚本包含模块外指令，需整组下发。':selected.length?'本次下发 '+selected.map(row=>row.name).join('、')+(linked.some(group=>group.size>1)?' · 互相引用的模块一起勾选':''):'请选择要下发的 Code。';
+  }
   document.getElementById('app').append(dialog);const focus=document.activeElement;
-  return await new Promise(resolve=>{let settled=false;function finish(ok){if(settled)return;settled=true;if(ok&&dialog.querySelector('input').checked)try{localStorage.setItem(reminderKey,'true');}catch(e){notify('无法保存“不再提示”，下次仍会提醒。');}dialog.close();dialog.remove();focus?.focus();resolve(ok);}
-   dialog.querySelector('#script-run-cancel').onclick=()=>finish(false);dialog.querySelector('#script-run-send').onclick=()=>finish(true);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false);});dialog.showModal();dialog.querySelector('#script-run-cancel').focus();
+  return new Promise(resolve=>{
+   function finish(ok){
+    const selected=rows.filter(row=>row.check.checked);
+    const next={...values};for(const row of selected)next[row.name]=parseInt(row.field.value,16);
+    if(ok&&dialog.querySelector('#script-run-no-remind').checked)try{localStorage.setItem(reminderKey,'true');}catch{notify('无法保存“不再提示”。');}
+    dialog.close();dialog.remove();focus?.focus();
+    resolve(ok?{values:next,modules:selected.length===rows.length?null:selected.map(row=>row.name)}:null);
+   }
+   dialog.querySelector('#script-run-cancel').onclick=()=>finish(false);
+   send.onclick=()=>finish(true);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false);});
+   refresh();dialog.showModal();
   });
  }
- actions.download=async()=>{if(reminderPending)return;reminderPending=true;try{return await runCode();}finally{reminderPending=false;}};
- const runCode=async()=>{if(running)return message('配方运行中，不能执行 Run Code。',true);if(dirty)return message('模块修改尚未应用，请先点击“应用到脚本”；未发送。',true);const values={};for(let i=0;i<inputs.length;i++){try{values[names[i]]=value(inputs[i]);}catch(e){invalid(inputs[i],e.message);return;}}try{if(editor.value.length>100000)throw Error('脚本过长，最多100000字符');scan(editor.value);if(!editor.value.trim())throw Error('脚本为空');let source=editor.value.replace(/\/\*[\s\S]*?\*\//g,'');if(source.includes('/*')||source.includes('*/'))throw Error('块注释不完整');const output=[];for(const [i,line]of source.split('\n').entries()){let raw=line.replace(/\/\/.*$/,'').trim();if(!raw)continue;raw=(' '+raw.replace(/\s+/g,' ')).replace(/ (VGH|VGL|VCOM|CKV|CKH|EQ)\b/gi,(_,n)=>'02'+values[n.toUpperCase()].toString(16).toUpperCase().padStart(2,'0'));const hex=raw.replace(/\s+/g,'0').toUpperCase();if(!/^[0-9A-F]+$/.test(hex)||hex.length%2)throw Error('第 '+(i+1)+' 行代码不能组成完整十六进制字节');output.push(hex);}if(!output.length)throw Error('没有有效指令');const frame='AA01'+output.join('')+'0F001248';if(frame.length>200000)throw Error('脚本过长');if(!serial)throw Error('请先打开串口');const snapshot=editor.value;if(!await confirmMultiple(values,snapshot))return;if(running||!serial||editor.value!==snapshot||inputs.some((input,i)=>value(input)!==values[names[i]]))throw Error('运行状态或脚本参数已变化，请重新点击 Run Code');lastRun={parameters:{...values},frame,source:editor.value};return command('arm.download').then(()=>message('Run Code 已按当前参数下发 '+frame.length/2+' 字节。')).catch(e=>message(e.message+'；未完成下发。',true));}catch(e){message(e.message+'；未发送。',true);}};
+ actions.download=async()=>{
+  if(reminderPending)return;reminderPending=true;
+  try{
+   if(running)throw Error('配方运行中，不能执行 Run Code。');
+   if(dirty)throw Error('模块修改尚未应用，请先点击“应用到脚本”。');
+   const values={};
+   for(const [i,input] of inputs.entries()){
+    try{values[names[i]]=value(input);}catch(e){invalid(input,e.message);return;}
+   }
+   const snapshot=editor.value;
+   if(snapshot.length>100000)throw Error('脚本过长，最多100000字符');
+   const lines=sourceLines(snapshot);
+   if(!serial)throw Error('请先打开串口');
+   const choice=await confirmMultiple(values,lines);if(!choice)return;
+   if(running||!serial||editor.value!==snapshot||inputs.some((input,i)=>value(input)!==values[names[i]]))throw Error('运行状态或脚本参数已变化，请重新点击 Run Code');
+   const output=lines.filter(line=>!choice.modules||choice.modules.includes(line.owner)).map(line=>{
+    const raw=(' '+line.raw.replace(/\s+/g,' ')).replace(new RegExp(placeholders.source,'gi'),(_,n)=>'02'+hex(choice.values[n.toUpperCase()]));
+    const bytes=raw.replace(/\s/g,'0').toUpperCase();
+    if(!/^[0-9A-F]+$/.test(bytes)||bytes.length%2)throw Error('第 '+line.line+' 行代码不能组成完整十六进制字节');
+    return bytes;
+   });
+   if(!output.length)throw Error('没有有效指令');
+   const frame='AA01'+output.join('')+'0F001248';if(frame.length>200000)throw Error('脚本过长');
+   for(const [i,input] of inputs.entries())if(choice.values[names[i]]!==values[names[i]]){
+    input.value=hex(choice.values[names[i]]);input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   await command('arm.download',{scriptModules:choice.modules});
+   lastRun={parameters:{...choice.values},frame,source:snapshot};
+   message('Run Code 已下发 '+frame.length/2+' 字节。');
+  }catch(e){message(e.message+'；Run Code 未完成。',true);}
+  finally{reminderPending=false;}
+ };
  actions.format=()=>{if(running)return;editor.value=editor.value.split('\n').filter(l=>l.trim()).map(l=>l.trim().replace(/[ \t]+/g,' ')).join('\n');changed();message('已整理排版，未发送；Run Code 会重新读取当前参数。');};
  actions.comment=()=>{if(running)return;const a=editor.selectionStart,b=editor.selectionEnd,start=editor.value.lastIndexOf('\n',a-1)+1;let end=editor.value.indexOf('\n',b>a&&editor.value[b-1]==='\n'?b-1:b);if(end<0)end=editor.value.length;const rows=editor.value.slice(start,end).split('\n'),mark=l=>/^\s*\/\/(?:END)?(?:VGH|VGL|VCOM|CKV|CKH|EQ)\s*$/i.test(l);const eligible=rows.filter(l=>l.trim()&&!mark(l));const remove=eligible.length&&eligible.every(l=>/^\s*\/\//.test(l));const next=rows.map(l=>!l.trim()||mark(l)?l:remove?l.replace(/^(\s*)\/\//,'$1'):'//'+l).join('\n');editor.value=editor.value.slice(0,start)+next+editor.value.slice(end);changed();editor.focus();editor.setSelectionRange(start,start+next.length);};
  const reset=actions.reset;actions.reset=function(){dirty=false;lastRun=null;const result=reset.apply(this,arguments);area.hidden=true;entry.setAttribute('aria-expanded','false');status.hidden=true;for(const input of inputs){input.value=input.dataset.initialValue;input.removeAttribute('aria-invalid');}return result;};

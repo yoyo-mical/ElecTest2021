@@ -8,7 +8,7 @@ function notify(text){$('#status-text').textContent=text;$('#toast').textContent
 function native(operation,args={}){
  if(!window.chrome?.webview)return Promise.reject(Error('请从 ElecTest2026 程序打开此界面。'));
  const id=String(++requestNumber);
- return new Promise((resolve,reject)=>{let timeout=null;if(!['recipe.run','recipe.current','recipe.step','meter.connect','meter.measure'].includes(operation))timeout=setTimeout(()=>{pending.delete(id);reject(Error('本机操作仍未返回，请检查程序或先停止当前任务。'));},30000);pending.set(id,{resolve,reject,timeout});chrome.webview.postMessage(JSON.stringify({id,operation,args}));});
+ return new Promise((resolve,reject)=>{let timeout=null;if(!['recipe.run','recipe.current','recipe.step','meter.connect','meter.measure','project.open'].includes(operation))timeout=setTimeout(()=>{pending.delete(id);reject(Error('本机操作仍未返回，请检查程序或先停止当前任务。'));},30000);pending.set(id,{resolve,reject,timeout});chrome.webview.postMessage(JSON.stringify({id,operation,args}));});
 }
 function bind(key,selector){const el=typeof selector==='string'?$(selector):selector;if(!el)return null;fields.set(key,el);el.dataset.nativeField=key;return el;}
 const serialSelectors=$$('#uart .field select');['port','baud','bits','stop','parity'].forEach((name,i)=>bind('serial.'+name,serialSelectors[i]));
@@ -28,11 +28,12 @@ let rawSelection={selectionStart:0,selectionLength:0};
 for(const event of ['keyup','mouseup','input'])$('#raw-recipe').addEventListener(event,()=>{rawSelection=selection($('#raw-recipe'));selectedLine=recipeText().slice(0,rawSelection.selectionStart).split('\n').length-1;});
 async function command(operation,extra={}){
  const hadDirtyRecipe=recipeDirty;
- try{const sentFields=collect();
+ try{if(operation.startsWith('recipe.')&&operation!=='recipe.export'&&operation!=='recipe.import')window.ElecNormalizeRecipe?.();
+ const sentFields=collect();
  if(operation.startsWith('pattern.')){const names=operation==='pattern.rgb'?['pattern.red','pattern.green','pattern.blue']:operation==='pattern.gray'?['pattern.gray']:operation==='pattern.back'?['pattern.back']:[];for(const key of Object.keys(sentFields))if(!names.includes(key))delete sentFields[key];}
  else{const prefix=operation.startsWith('arm.')?'arm.':operation.startsWith('recipe.')?'recipe.':operation.startsWith('serial.')?'serial.':operation.startsWith('meter.')?'meter.':null;const recipeExecution=['recipe.run','recipe.current','recipe.step'].includes(operation);for(const key of Object.keys(sentFields))if(prefix&&!key.startsWith(prefix)&&!(recipeExecution&&key.startsWith('arm.')))delete sentFields[key];}
  if(['pause','resume','stop'].includes(operation))for(const key of Object.keys(sentFields))delete sentFields[key];
- const args={fields:sentFields,...rawSelection,...extra};if(operation.startsWith('arm.'))Object.assign(args,selection($('#editor')));if(recipeDirty&&!['pause','resume','stop'].includes(operation)&&!operation.startsWith('pattern.')){args.recipeRuns=recipeRuns();}const reply=await native(operation,args);if(!['pause','resume','stop'].includes(operation)&&!operation.startsWith('pattern.'))recipeDirty=false;for(const [key,el] of fields){if(String(el.type==='checkbox'?el.checked:recipeFieldWire(key,el.value))===sentFields[key])dirtyFields.delete(key);}applyState(reply.state,true);if(reply.recipeRuns)renderRichText(reply.recipeRuns);if(!['set','state'].includes(operation))notify('本机操作已处理：'+operation);return reply;}
+ const args={fields:sentFields,...rawSelection,...extra};if(operation.startsWith('arm.'))Object.assign(args,selection($('#editor')));if(recipeDirty&&!['pause','resume','stop'].includes(operation)&&!operation.startsWith('pattern.')){args.recipeRuns=recipeRuns();}const reply=await native(operation,args);if(!['pause','resume','stop'].includes(operation)&&!operation.startsWith('pattern.'))recipeDirty=false;for(const [key,el] of fields){if(String(el.type==='checkbox'?el.checked:recipeFieldWire(key,el.value))===sentFields[key])dirtyFields.delete(key);}applyState(reply.state,true);if(reply.recipeRuns){renderRichText(reply.recipeRuns);if(operation==='recipe.import'&&$('#table-mode').getAttribute('aria-pressed')==='true')window.ElecNormalizeRecipe?.();}if(!['set','state'].includes(operation))notify('本机操作已处理：'+operation);return reply;}
  catch(error){recipeDirty=recipeDirty||hadDirtyRecipe;notify(error.message);throw error;}
 }
 const safe=fn=>()=>{Promise.resolve().then(fn).catch(()=>{});};

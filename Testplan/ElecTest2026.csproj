@@ -69,6 +69,8 @@
     <Reference Include="System.Security" />
     <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>..\packages\Microsoft.Web.WebView2.1.0.4258.31\lib\net462\Microsoft.Web.WebView2.Core.dll</HintPath><Private>True</Private></Reference>
     <Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>..\packages\Microsoft.Web.WebView2.1.0.4258.31\lib\net462\Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>True</Private></Reference>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
@@ -142,6 +144,7 @@
       <DependentUpon>UART.cs</DependentUpon>
     </Compile>
     <Compile Include="Win32.cs" />
+    <Compile Include="WebHost\ProjectWorkbook.cs" />
     <Compile Include="WebHost\BridgeModels.cs" />
     <Compile Include="WebHost\BootInfoCapture.cs" />
     <Compile Include="WebHost\RecipeGotoRules.cs" />

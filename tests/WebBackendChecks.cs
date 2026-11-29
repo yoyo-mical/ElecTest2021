@@ -70,7 +70,7 @@ class WebBackendChecks {
                 backend.Execute(scan);
                 var result=backend.Snapshot().groups.Last();
                 Check(result.points.Count==2&&result.points[0].parameters=="VGL=07 / VGH=03 / Pattern 01 灰阶=64","multi-scan records each row's complete parameter set and one sample");
-                Check(MeasurementResults.BlockCsv(new List<WebMeasurementGroup>{result}).Contains("VGL=07 / VGH=03"),"multi-scan parameters survive measurement export");
+                Check(MeasurementResults.BlockCsv(new List<WebMeasurementGroup>{result}).Contains("\"VGL（HEX）\",\"VGH（HEX）\",\"背景灰阶（DEC）\""),"multi-scan parameters survive measurement export");
                 scan.args.recipeRuns[0].text="MultiScan 0 Lv - VGL,VCOM 0703";
                 Denied(()=>backend.Execute(scan),"missing scan modules fail before writing any scan frame");
             }finally{

@@ -16,6 +16,7 @@ namespace Testplan {
         [DataMember] public string path;
         [DataMember] public string text;
         [DataMember] public bool savePath;
+        [DataMember] public string[] projectRow,scriptModules;
         [DataMember] public string pattern;
         [DataMember] public int runId;
         [DataMember] public int uiScale;
@@ -88,6 +89,7 @@ namespace Testplan {
     }
     [DataContract] internal sealed class WebReply {
         [DataMember] public string type="reply";
+        [DataMember] public string[][][] projectTables;
         [DataMember] public string id;
         [DataMember] public bool ok;
         [DataMember] public string error;

@@ -22,24 +22,36 @@ namespace Testplan {
         private static string Cell(string value){value=value??"";if(value.Length>0&&"=+@-".IndexOf(value[0])>=0)value="'"+value;return "\""+value.Replace("\"","\"\"")+"\"";}
         internal string Csv(int? id){return ToCsv(Snapshot().Where(g=>!id.HasValue||g.runId==id.Value).ToList());}
         internal static string ToCsv(List<WebMeasurementGroup> groups){if(!groups.Any(g=>g.points.Count>0))return "";var csv=new StringBuilder();csv.AppendLine("Group,Test,Index,Code,Metric,Unit,Value,Batch");foreach(var g in groups)foreach(var p in g.points)csv.AppendLine((g.displayNumber>0?g.displayNumber:g.runId)+","+Cell(g.testKey)+","+p.index+","+Cell(p.x)+","+Cell(g.metric)+","+Cell(g.unit)+","+p.y.ToString("R",CultureInfo.InvariantCulture)+","+g.batch);return csv.ToString();}
+        private static Dictionary<string,string> Parameters(WebPoint point){
+            var values=new Dictionary<string,string>();
+            foreach(var part in (point.parameters??"").Split(new[]{" / "},StringSplitOptions.None)){
+                int i=part.IndexOf('=');
+                if(i<1)continue;
+                var axis=part.Substring(0,i);
+                var name=axis=="Pattern 00 灰阶"?"纯色灰阶（DEC）":axis.StartsWith("Pattern ",StringComparison.Ordinal)?"背景灰阶（DEC）":axis+"（HEX）";
+                values[name]=part.Substring(i+1);
+            }
+            return values;
+        }
         internal static string BlockCsv(List<WebMeasurementGroup> groups){
-            if(!groups.Any(g=>g.points.Count>0))return "";var csv=new StringBuilder();
-            var includeParameters=groups.Any(g=>g.points.Any(p=>!string.IsNullOrEmpty(p.parameters)));
-            csv.AppendLine(string.Join(",",groups.SelectMany(g=>Columns(new[]{Cell("第 "+g.displayNumber+" 组 · "+g.testKey+" · 批次 "+g.batch),"",""},includeParameters,""))));
-            csv.AppendLine(string.Join(",",groups.SelectMany(g=>Columns(new[]{"Index",Cell(g.axisX),Cell(g.metric+" / "+g.unit)},includeParameters,Cell("扫描参数")))));
-            for(int i=0;i<groups.Max(g=>g.points.Count);i++){
-                int index=i;
-                csv.AppendLine(string.Join(",",groups.SelectMany(g=>{
-                    var point=index<g.points.Count?g.points[index]:null;
-                    return Columns(point==null?new[]{"","",""}:new[]{point.index.ToString(),Cell(point.x),point.y.ToString("R",CultureInfo.InvariantCulture)},includeParameters,point==null?"":Cell(point.parameters));
+            if(!groups.Any(g=>g.points.Count>0))return "";
+            var columns=groups.Select(g=>g.points.SelectMany(p=>Parameters(p).Keys).Distinct().ToArray()).ToArray();
+            var csv=new StringBuilder();
+            csv.AppendLine(string.Join(",",groups.SelectMany((g,i)=>new[]{Cell("第 "+g.displayNumber+" 组 · "+g.testKey+" · 批次 "+g.batch)}.Concat(new string[columns[i].Length+(columns[i].Length>0?2:3)]))));
+            csv.AppendLine(string.Join(",",groups.SelectMany((g,i)=>columns[i].Length>0
+                ? new[]{"Index"}.Concat(columns[i].Select(Cell)).Concat(new[]{Cell(g.metric+" / "+g.unit),""})
+                : new[]{"Index",Cell(g.axisX),Cell(g.metric+" / "+g.unit),""})));
+            for(int index=0;index<groups.Max(g=>g.points.Count);index++){
+                csv.AppendLine(string.Join(",",groups.SelectMany((g,i)=>{
+                    var axes=columns[i];
+                    if(index>=g.points.Count)return new string[axes.Length+(axes.Length>0?3:4)];
+                    var point=g.points[index];
+                    var values=Parameters(point);
+                    IEnumerable<string> cells=axes.Length>0?axes.Select(axis=>Cell(values.ContainsKey(axis)?values[axis]:"")):new[]{Cell(point.x)};
+                    return new[]{point.index.ToString(CultureInfo.InvariantCulture)}.Concat(cells).Concat(new[]{point.y.ToString("R",CultureInfo.InvariantCulture),""});
                 })));
             }
             return csv.ToString();
-        }
-        private static IEnumerable<string> Columns(string[] core,bool includeParameters,string parameters){
-            foreach(var value in core)yield return value;
-            if(includeParameters)yield return parameters;
-            yield return "";
         }
     }
 }

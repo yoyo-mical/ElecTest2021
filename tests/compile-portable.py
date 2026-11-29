@@ -38,7 +38,7 @@ if os.environ.get('ELEC_SHARED_TEST_DIR'):
 if os.environ.get('ELEC_TEST_ENTRY'):files.append(Path(os.environ['ELEC_TEST_ENTRY']))
 args=[mono,mcs,'-sdk:4.8','-target:exe','-out:'+str(out/'ManagedCompileOnly.exe')]
 if os.environ.get('ELEC_TEST_ENTRY'):args.append('-main:WebBackendChecks')
-for name in ['System.Windows.Forms','System.Drawing','System.Data','System.Configuration','System.Security','System.Runtime.Serialization','System.Core','Microsoft.CSharp','System.Windows.Forms.DataVisualization']:args.append('-r:'+name)
+for name in ['System.Windows.Forms','System.Drawing','System.Data','System.Configuration','System.Security','System.Runtime.Serialization','System.IO.Compression','System.IO.Compression.FileSystem','System.Xml.Linq','System.Core','Microsoft.CSharp','System.Windows.Forms.DataVisualization']:args.append('-r:'+name)
 for package in ['DockPanelSuite.3.0.6','DockPanelSuite.ThemeVS2015.3.0.6']:
  for dll in (root/'packages'/package/'lib/net40').glob('*.dll'):args.append('-r:'+str(dll))
 args+=['-r:'+str(root/'packages/Microsoft.Web.WebView2.1.0.4258.31/lib/net462/Microsoft.Web.WebView2.Core.dll'),'-r:'+str(root/'packages/Microsoft.Web.WebView2.1.0.4258.31/lib/net462/Microsoft.Web.WebView2.WinForms.dll')]
