@@ -7,11 +7,12 @@ using System.Windows.Forms;
 using Testplan;
 // Test-only dynamic SDK fixture; no hardware driver or production fallback is introduced.
 public class LuminanceSdkFixture {
+    public Queue<double> FlickerReadings=new Queue<double>();
     public int put_ChannelNO(int channel){return 0;}public int put_DisplayMode(int mode){return 0;}public int Measure(){return 0;}
     public int get_Lv(ref double value){value=361.712345678;return 0;}
     public int get_sx(ref double value){value=.31234567;return 0;}public int get_sy(ref double value){value=.32912345;return 0;}
     public int get_X(ref double value){value=1;return 0;}public int get_Y(ref double value){value=1;return 0;}public int get_Z(ref double value){value=1;return 0;}
-    public int get_FlckrJEITA(ref double value){value=-22.123456;return 0;}public int get_FlckrFMA(ref double value){value=.123456;return 0;}
+    public int get_FlckrJEITA(ref double value){value=FlickerReadings.Count>0?FlickerReadings.Dequeue():-22.123456;return 0;}public int get_FlckrFMA(ref double value){value=.123456;return 0;}
 }
 class WebBackendChecks {
     static int count;
@@ -73,6 +74,25 @@ class WebBackendChecks {
                 Check(MeasurementResults.BlockCsv(new List<WebMeasurementGroup>{result}).Contains("\"VGL（HEX）\",\"VGH（HEX）\",\"背景灰阶（DEC）\""),"multi-scan parameters survive measurement export");
                 scan.args.recipeRuns[0].text="MultiScan 0 Lv - VGL,VCOM 0703";
                 Denied(()=>backend.Execute(scan),"missing scan modules fail before writing any scan frame");
+                var flicker=new LuminanceSdkFixture();
+                foreach(var value in new[]{-25.0,-40.0,-30.0})flicker.FlickerReadings.Enqueue(value);
+                foreach(var field in sdk)field.SetValue(null,flicker);
+                scan.args.fields["meter.mode"]="JEITA";
+                const string payload="{\"labels\":[\"VCOM/VCOM\"],\"template\":[\"102 2@0@\"],\"values\":[\"10\",\"11\",\"12\"],\"gray\":\"-\",\"applyBest\":true}";
+                var encoded=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(payload));
+                scan.args.recipeRuns[0].text="ScopedScan 0 Lv "+encoded;
+                Denied(()=>backend.Execute(scan),"best Vcom write requires a Flicker scan");
+                scan.args.recipeRuns[0].text="ScopedScan 0 Flicker "+encoded;
+                backend.Execute(scan);
+                Check(backend.Snapshot().groups.Last().points.Count==3&&flicker.FlickerReadings.Count==0,
+                    "best Vcom write reuses the winning frame without an extra measurement");
+                foreach(var value in new[]{-31.0,-42.0,-35.0})flicker.FlickerReadings.Enqueue(value);
+                const string combination="{\"labels\":[\"VCOM/VCOM\",\"CKH/CKH\"],\"template\":[\"102 2@0@\",\"103 2@1@\"],\"values\":[\"102040\",\"112260\",\"122480\"],\"gray\":\"01\",\"applyBest\":true}";
+                scan.args.recipeRuns[0].text="ScopedScan 0 Flicker "+
+                    Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(combination));
+                backend.Execute(scan);
+                Check(backend.Snapshot().groups.Last().points.Count==3&&flicker.FlickerReadings.Count==0,
+                    "best Vcom and CKH combination restores the winning Code and gray pattern without an extra measurement");
             }finally{
                 control.WebScanMeterConnected=meterConnected;
                 foreach(var field in sdk)field.SetValue(null,oldSdk[field]);

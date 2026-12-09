@@ -209,7 +209,8 @@
 #script-dynamic-parameters input,#script-dynamic-parameters select{width:76px}
 .variable-scan.vs-simple .vs-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .vs-simple .vs-columns>aside,.vs-simple section>.vs-bulk{display:none}
-.vs-simple .vs-tools label[hidden]{display:none}
+.variable-scan .vs-tools label[hidden]{display:none}
+#vs-apply-best{width:auto}
 .vs-simple:has(#vs-metric:disabled) #vs-generate{display:none}
 #vs-params fieldset>label{margin:6px 0}
 #vs-params fieldset>label input,#vs-params fieldset>label select{max-width:100px}
@@ -458,6 +459,9 @@
  border:1px solid var(--theme-border);
  background:var(--theme-surface);
 }
+#pe-step-parameters {font-size:calc(1em + 1px)}
+#pe-step-parameters .pe-point-preview th {font-size:calc(11px * var(--ui-font-scale,1)) !important}
+#pe-step-parameters .pe-point-preview td {font-size:calc(12px * var(--ui-font-scale,1))}
 .pe-step-parameters h3 {margin:0;font-size:1.25em}
 .project-editor .pe-step-parameters label {
  display:grid;

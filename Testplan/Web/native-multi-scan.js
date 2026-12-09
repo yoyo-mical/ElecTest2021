@@ -527,10 +527,14 @@
   [...steps.rows].forEach((row,i)=>{
    const scoped=ElecCode.readStep(lines[i]);
    if(scoped&&Array.isArray(scoped.modules)&&Array.isArray(scoped.values)){
-    row.cells[1].textContent=scoped.metric==='-'?'下发 Code':scoped.settings?.kind==='single'?'单参数扫描':'多参数扫描';
+    row.cells[1].textContent=scoped.metric==='-'?'下发 Code':'参数扫描';
     row.cells[2].textContent=(scoped.modules||[]).join(' + ');
     row.cells[3].textContent=scoped.metric==='-'?'一次':scoped.values.length+' 点';
     row.cells[5].textContent=displayRecipeTime(scoped.time)+(scoped.metric==='-'?'':' · '+scoped.metric);
+    if(scoped.applyBest){
+     const count=scoped.settings?.axes?.filter(axis=>axis.selected).length;
+     row.cells[5].textContent+=count>1?' · 下发 Flicker 最佳整组参数':' · 下发最佳 Vcom';
+    }
     return;
    }
    const scan=ElecCode.readLegacyScan(lines[i]);

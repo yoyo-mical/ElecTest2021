@@ -69,7 +69,7 @@ window.ElecCode = (() => {
    return {module:block.name,values};
   });
  }
- function scanStep({axes,rows,time,metric,pattern,settings}, parsed, implicit, fixed = []) {
+ function scanStep({axes,rows,time,metric,pattern,settings,applyBest}, parsed, implicit, fixed = []) {
   const selected = new Set([...axes.filter(a=>!a.gray).map(a=>a.block),...fixed]);
   const modules = parsed.blocks.filter(b=>selected.has(b.name));
   const parameters = [];
@@ -96,6 +96,7 @@ window.ElecCode = (() => {
   const data = {modules:modules.map(m=>m.name), labels:parameters.map(p=>p.parameter.block+'/'+p.parameter.name),
    template, values, gray:gray<0?'-':({'纯色灰':'00','三分之一黑框':'01','三分之一白框':'07'})[pattern],
    settings};
+  if(applyBest)data.applyBest=true;
   if (JSON.stringify(data).length>250000) throw Error('扫描数据过长，请缩小测点范围。');
   return 'ScopedScan '+time+' '+metric+' '+encode(data);
  }

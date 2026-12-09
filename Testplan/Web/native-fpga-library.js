@@ -156,7 +156,7 @@ function show(row){
  const canApply=allowedCustom||!!row.original;
  button.disabled=!canApply;
  if(!canApply)status.textContent='仅预览 · 指令待实机确认';
- button.onclick=safe(async()=>{
+ async function applyPattern(){
   if(!controls.every(({input})=>input.value!==''&&input.validity.valid))return;
   const edited=controls.length>0&&out.textContent!==frame;
   if(row.original&&!edited){await row.original();return;}
@@ -164,7 +164,8 @@ function show(row){
   const reply=await native('serial.send',{fields:{'serial.send':out.textContent,'serial.sendMode':'HEX','serial.ending':'none'}});
   applyState(reply.state,true);
   status.textContent='已发送';
- });
+ }
+ button.onclick=safe(applyPattern);
  if(solid&&grayInput){
   button.textContent='应用 RGB';
   form.append(button);
@@ -181,6 +182,13 @@ function show(row){
   form.append(grayButton);
  }else details.append(button);
  update();
+ return async()=>{
+  if(!state?.authorized||!state?.serialConnected)return;
+  const paused=state.runningRecipe&&state.paused&&state.pauseRequested;
+  if(row.original?(!state.busy||paused):(allowedCustom&&!state.busy)){
+   try{await applyPattern();}catch(error){status.textContent=error.message;notify(error.message);}
+  }
+ };
 }
 function render(){
  for(const tab of tabs.querySelectorAll('button:not(.fpga-more-tabs)'))tab.setAttribute('aria-pressed',String(tab.textContent===select.value));
@@ -194,22 +202,24 @@ function render(){
    const code=tag[1]||'';
    const name=({'1/3黑框':'Crosstalk 1/3 黑框','1/3白框':'Crosstalk 1/3 白框'})[def[0]]||def[0];
    card.lastElementChild.textContent=name;
-   card.onclick=()=>{
+   function selectCard(){
     selectedCard=card;
     for(const other of legacy)other.classList.toggle('active',other===card);
     const frame=/^[0-3]$/.test(tag[0])?'AA 02 '+tag.slice(1).map(v=>'00 '+v).join(' ')+' 0F 00 12 48':'';
-    show({name,code,frame,note:'',swatch:def[2],original:/^[0-3]$/.test(tag[0])?originalActions[i]:null,row:({'pictureBox5':12,'pictureBox6':13,'pictureBox7':14,'preset.r100':12,'preset.g100':13,'preset.b100':14})[def[4]]});
-   };
+    return show({name,code,frame,note:'',swatch:def[2],original:/^[0-3]$/.test(tag[0])?originalActions[i]:null,row:({'pictureBox5':12,'pictureBox6':13,'pictureBox7':14,'preset.r100':12,'preset.g100':13,'preset.b100':14})[def[4]]});
+   }
+   card.onclick=safe(()=>selectCard()());
+   if(i===0)selectCard();
    library.append(card);
   });
-  legacy[0]?.click();return;
+  return;
  }
  const rows=flickerRows.filter(row=>!q||(row.code+' '+row.name).toLowerCase().includes(q));
  controls.querySelector('small').textContent=rows.length+' 个图案';
  for(const row of rows){
   const card=document.createElement('button');card.className='pattern-card';card.classList.toggle('active',row===(rows.includes(selected)?selected:rows[0]));
   if(row.image){const img=new Image();img.loading='lazy';img.src=row.image;img.alt='';card.append(img);}
-  const label=document.createElement('span');label.textContent=shortNames[row.name]||({'01':'Crosstalk 1/3 黑框','07':'Crosstalk 1/3 白框','20':'1×1 Bar','45':'1×1 Bar（双灰阶）'})[row.code]||row.name;card.append(label);card.onclick=()=>{selectedCard=card;library.querySelector('.active')?.classList.remove('active');card.classList.add('active');show(row);};library.append(card);
+  const label=document.createElement('span');label.textContent=shortNames[row.name]||({'01':'Crosstalk 1/3 黑框','07':'Crosstalk 1/3 白框','20':'1×1 Bar','45':'1×1 Bar（双灰阶）'})[row.code]||row.name;card.append(label);card.onclick=safe(()=>{selectedCard=card;library.querySelector('.active')?.classList.remove('active');card.classList.add('active');return show(row)();});library.append(card);
  }
  if(rows.length)show(rows.includes(selected)?selected:rows[0]);else details.textContent='没有匹配的图案';
 }

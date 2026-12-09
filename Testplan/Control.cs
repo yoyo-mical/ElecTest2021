@@ -531,7 +531,9 @@ namespace Testplan
 
                         codestart = Convert.ToInt16(arrstr[1], 16); codeend = Convert.ToInt16(arrstr[2], 16); codestep = Convert.ToInt16(arrstr[3],16);
                         steptime = Convert.ToInt16(arrstr[4]);
-                        string codebool = arrstr[5];
+                        bool applyBest = arrstr.Length > 5 && string.Equals(arrstr[5], "true", StringComparison.OrdinalIgnoreCase);
+                        if (codestep <= 0)
+                            throw new InvalidOperationException("Vcom 扫描步长必须大于 0。");
 
                         uinttime = (uint)steptime;
                         TimeDelay(uinttime);
@@ -540,15 +542,15 @@ namespace Testplan
                         ARMCode.fs.strEdit(interstr);
                          text = ARMCode.textstrControl;                  
                          itemNum = 1;
-                        minFlicker = 0.00;
-                        DataChart.ExpectedCount=DataChart.CurrentTest=="Gamma"?(codestep>0?(255/codestep)+1:0):new[]{"VCOM","VGH","VGL","CKV","CKH"}.Contains(DataChart.CurrentTest)?(codestep>0?Math.Abs(codeend-codestart)/codestep+1:0):0;DataChart.fs.intEdit(0);
-                        for (int codeint = codestart; codeint <= codeend; codeint += codestep)
+                        minFlicker = double.PositiveInfinity;
+                        minFlickercode = null;
+                        DataChart.ExpectedCount = Math.Abs(codeend - codestart) / codestep + 1;
+                        DataChart.fs.intEdit(0);
+                        int direction = codeend >= codestart ? 1 : -1;
+                        for (int codeint = codestart; (codeend - codeint) * direction >= 0; codeint += direction * codestep)
                         {
-                            WebCheckpoint();
-                            if (ns1 == 1 && ns2 == 1 && ns3 == 1)
-                            {
-                                break;
-                            }
+                            if (!WebCheckpoint())
+                                return;
                             string interText = text;
                             string codestr = codeint.ToString("X2");
                             interText = "AA01" + interText.Replace("VCOM", "02" + codestr) + "0F001248";
@@ -557,40 +559,32 @@ namespace Testplan
                             uinttime = (uint)steptime;
                             TimeDelay(uinttime);
 
-                            //System.Threading.Thread.Sleep(steptime);
+                            if (!WebCheckpoint())
+                                return;
 
                             CA410.Measurement();
-
-                            double doubJEITA =  CA410.JEITA;
-                            double doubFMA = CA410.FMA;
-
-                            if (CA410.JEITAcheck == "true")
-                            {
-                                datacontrol = Convert.ToString(doubJEITA);
-                            }
-                            else if (CA410.FMAcheck == "true")
-                            {
-                                datacontrol = Convert.ToString(doubJEITA);
-                            }
-                          
-                            //datacontrol = Convert.ToString(itemNum);
+                            double flicker = CA410.FMAcheck == "true" ? CA410.FMA : CA410.JEITA;
+                            datacontrol = Convert.ToString(flicker);
                             ARMCode.fs.intintstrstrEdit(runStat, itemNum, codestr, datacontrol);
                             DataChart.fs.intstrstrEdit(0, codestr, datacontrol);
 
-                            if (doubJEITA < minFlicker)
+                            if (!double.IsInfinity(flicker) && flicker < minFlicker)
                             {
-                                minFlicker = doubJEITA;
+                                minFlicker = flicker;
                                 minFlickercode = codestr;
                             }
-
 
                             itemNum = itemNum + 1;
 
                         }
                         
-                        ARMCode.fs.intintstrstrEdit(runStat, itemNum,"BestVcom "+minFlickercode , minFlicker.ToString());
+                        if (!WebCheckpoint())
+                            return;
+                        if (minFlickercode == null)
+                            throw new InvalidOperationException("没有有效的 Flicker 测点，未下发最佳 Vcom。");
+                        ARMCode.fs.intintstrstrEdit(runStat, itemNum, "BestVcom " + minFlickercode, minFlicker.ToString());
 
-                        if (codebool == "true")
+                        if (applyBest)
                         {
                             string DownloadCode = "AA01" + text.Replace("VCOM", "02" + minFlickercode) + "0F001248";
                             armCodeSend(DownloadCode);

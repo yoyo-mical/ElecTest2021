@@ -2,7 +2,7 @@
 window.openVariableScan=function(api){
  const d=document.createElement('dialog');d.className='variable-scan';
  d.innerHTML=`<header><strong>参数扫描</strong><span class="vs-project"></span><button id="vs-maximize" aria-label="最大化" title="最大化">□</button><button data-close aria-label="关闭参数扫描">关闭</button></header>
- <div class="vs-tools"><label>测量 <select id="vs-metric"><option value="Lv">亮度 Lv</option><option>Flicker</option></select></label><label><span id="vs-time-label">Step Time</span> <input id="vs-time" type="number" min="0" max="1000000" value="300"></label><label>多参数配置方式 <select id="vs-mode"><option>同步步进</option><option>自动遍历</option><option>指定组合</option></select></label></div>
+ <div class="vs-tools"><label>测量 <select id="vs-metric"><option value="Lv">亮度 Lv</option><option>Flicker</option></select></label><label><span id="vs-time-label">Step Time</span> <input id="vs-time" type="number" min="0" max="1000000" value="300"></label><label>多参数配置方式 <select id="vs-mode"><option>同步步进</option><option>自动遍历</option><option>指定组合</option></select></label><label hidden><input type="checkbox" id="vs-apply-best">扫描后下发最佳Vcom</label></div>
  <div class="vs-columns"><aside><h3>选择参数</h3><input id="vs-search" placeholder="搜索 Code / 变量" aria-label="搜索 Code / 变量"><div id="vs-tree"></div><h3>图案参数</h3><select id="vs-pattern"><option>纯色灰</option><option>三分之一黑框</option><option>三分之一白框</option></select><label class="vs-gray"><input type="checkbox" id="vs-gray">图案灰阶（DEC）</label></aside>
  <section><div class="vs-heading"><h3>参数设置</h3><button id="vs-code">查看 Code</button></div><div id="vs-params"></div><details id="vs-source"><summary>Code 原文（只读）</summary><div class="script-module-columns"></div></details></section>
  <section><div class="vs-heading"><h3>测点表</h3><button id="vs-copy-points" type="button" disabled>复制测点表</button><button id="vs-generate">生成测点表</button></div><textarea id="vs-combinations" hidden placeholder="每行一组，空格、逗号或 Tab 分隔；列顺序与参数表一致" aria-label="指定组合"></textarea><div id="vs-points"></div></section></div>
@@ -81,6 +81,23 @@ window.openVariableScan=function(api){
   if(variables.length)blocks.push({name:block.name,axes:variables});
  }
  const sendOnly=kind==='send';
+ const applyBest=$('#vs-apply-best');
+ const writebackLabel=applyBest.parentElement;
+ const choices={single:!api.saved,multi:false};
+ if(api.saved?.applyBest){
+  const savedCount=saved?.axes?.filter(axis=>axis.selected).length??1;
+  choices[savedCount>1?'multi':'single']=true;
+ }
+ let writebackMode='single';
+ applyBest.onchange=()=>{choices[writebackMode]=applyBest.checked;};
+ function showApplyBest(){
+  const configured=selected();
+  const includesVcom=configured.some(axis=>!axis.gray&&axis.block.toUpperCase()==='VCOM');
+  writebackLabel.hidden=sendOnly||!includesVcom||$('#vs-metric').value!=='Flicker';
+  writebackMode=configured.length>1?'multi':'single';
+  applyBest.checked=choices[writebackMode];
+ }
+ $('#vs-metric').addEventListener('change',showApplyBest);
  if(kind!=='multi'){
   d.classList.add('vs-simple');
   d.querySelector('header strong').textContent=sendOnly?'下发 Code':'单参数扫描';
@@ -127,6 +144,7 @@ window.openVariableScan=function(api){
  }
  function tableFocus(row,column){$('#vs-params table')?.rows[row]?.cells[column]?.querySelector('select,input')?.focus();}
  function params(){
+  showApplyBest();
   const table=document.createElement('table'),head=table.createTHead().insertRow();['模块 / 参数','方式','起始 / 固定','结束','步长','基准'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th);});
   table.className='vs-edit-table';
   const tbody=table.createTBody();
@@ -196,6 +214,7 @@ window.openVariableScan=function(api){
  $('#vs-save').onclick=()=>attempt(()=>{const data=build(),time=Math.round(Number(timeInput.value)*timeFactor);if(timeInput.value===''||!timeInput.checkValidity())throw Error('请填写有效的 '+timeLabel+'，最小精度为 1 ms。');
   if(sendOnly&&!chosenModule)throw Error('请先载入并选择一个模块。');
   const options={...data,time,metric:sendOnly?'-':$('#vs-metric').value,pattern:$('#vs-pattern').value,
+   applyBest:!applyBest.parentElement.hidden&&applyBest.checked,
    settings:{kind,script:source,definitions:api.definitions,axes,implicit,chosenModule,mode:$('#vs-mode').value,pattern:$('#vs-pattern').value,combinations:$('#vs-combinations').value}};
   api.save(ElecCode.scanStep(options,parsed,implicit,sendOnly?[chosenModule]:[]));d.close();
  });

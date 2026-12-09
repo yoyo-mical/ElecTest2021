@@ -229,12 +229,20 @@ window.openProjectEditor=function(api){
   if(table)showSelectedParameters();
   else scrollSource();
  }
+ function bestVcomText(enabled){return enabled?'下发最佳 Vcom':'保留最后测点的 Vcom';}
+ function scanWritebackText(scan){
+  const axes=scan?.settings?.axes?.filter(axis=>axis.selected);
+  if(scan?.metric!=='Flicker'||!axes?.some(axis=>!axis.gray&&axis.block.toUpperCase()==='VCOM'))return '';
+  if(axes.length===1)return bestVcomText(scan.applyBest===true);
+  return scan.applyBest?'下发 Flicker 最佳整组参数':'保留最后测点的整组参数';
+ }
  function describeStep(line){
   const step=ElecCode.readStep(line);
   if(step&&Array.isArray(step.modules)&&Array.isArray(step.values)){
-   const type=step.metric==='-'?'下发 Code':step.settings?.kind==='single'?'单参数扫描':'多参数扫描';
+   const type=step.metric==='-'?'下发 Code':'参数扫描';
    const subject=[...step.modules,...(step.gray!=='-'?['图案灰阶']:[])].join(' + ');
-   return [type,step.metric==='-'?subject:[subject,step.values.length+' 点',step.metric,displayTime(step.time)].filter(Boolean).join(' · ')];
+   const setting=scanWritebackText(step);
+   return [type,step.metric==='-'?subject:[subject,step.values.length+' 点',step.metric,displayTime(step.time),setting].filter(Boolean).join(' · ')];
   }
   const [name,...args]=line.trim().split(/\s+/);
   if(name==='DelayMs')return ['延时',displayTime(args[0])];
@@ -244,8 +252,10 @@ window.openProjectEditor=function(api){
   if(name==='Position')return ['Position · 移动位置','运行时提示移动位置'];
   if(name==='Pattern')return ['图案',args.join(' ')];
   if(name==='MultiScan'&&args.length>=5)return ['多参数扫描',[args[3],args[4].split(';').length+' 点',args[1],displayTime(args[0])].join(' · ')];
-  if(/^(CKH|CKV|VGH|VGL|VCOM)$/i.test(name)&&args.length>=4)
-   return [name+' 单参数扫描',args[0]+' → '+args[1]+' · 步长 '+args[2]+' · '+displayTime(args[3])];
+  if(/^(CKH|CKV|VGH|VGL|VCOM)$/i.test(name)&&args.length>=4){
+   const summary=args[0]+' → '+args[1]+' · 步长 '+args[2]+' · '+displayTime(args[3]);
+   return [name+' 单参数扫描',name.toUpperCase()==='VCOM'?summary+' · '+bestVcomText(args[4]?.toLowerCase()==='true'):summary];
+  }
   return [name,args.join(' ')];
  }
  const ordinaryTypes=new Set(['Pattern','DownLoad','Read','Save','Goto','Lv','Flicker','DelayMs','Delay','Position','CKH','CKV','VGH','VGL','VCOM']);
@@ -282,6 +292,8 @@ window.openProjectEditor=function(api){
    ['测量',metric==='Lv'?'亮度 Lv':metric,''],
    ['Step Time',displayTime(time),'']
   ];
+  const writeback=scanWritebackText(scan);
+  if(writeback)rows.push(['扫描结束',writeback,'']);
   if(mode)rows.push(['配置方式',mode,'']);
   if(pattern)rows.push(['图案',pattern,'']);
   const axes=settings?.axes?.filter(axis=>axis.selected)||[];
@@ -546,11 +558,19 @@ window.openProjectEditor=function(api){
    control.required=true;control.pattern='[0-9A-Fa-f]{1,2}';control.maxLength=2;return control;
   });
   const delay=duration('Step Time',32767,1,Number(previous[3]??'300'));
-  hint(type==='VCOM'?'测量 · Flicker':'测量 · 亮度 Lv');
+  const isVcom=type.toUpperCase()==='VCOM';
+  hint(isVcom?'测量 · Flicker':'测量 · 亮度 Lv');
+  let applyBest;
+  if(isVcom){
+   applyBest=input('input','扫描后下发最佳Vcom');
+   applyBest.type='checkbox';
+   applyBest.style.width='auto';
+   applyBest.checked=previous[4]?.toLowerCase()==='true';
+  }
   addApply(()=>{
    if(![...values,delay].every(control=>control.reportValidity()))return;
    if(parseInt(values[2].value,16)===0){note('步长必须大于 0。');return;}
-   applyStep([type,...values.map(control=>control.value.toUpperCase()),String(readTime(delay)),...previous.slice(4)].join(' '));
+   applyStep([type,...values.map(control=>control.value.toUpperCase()),String(readTime(delay)),...(isVcom?[String(applyBest.checked)]:previous.slice(4))].join(' '));
   });
  }
  function configureStep(mode,index=null){
