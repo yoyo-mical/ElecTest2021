@@ -29,6 +29,7 @@
     "native-uart-tools.js",
     "serial-journal-store.js",
     "native-serial-journal.js",
+    "code-parameters.js",
     "native-script-modules.js",
     "recipe-workspace.js",
     "native-recipe-fields.js",
@@ -43,6 +44,9 @@
     "native-review-updates.js",
     "device-info.js",
     "appearance-menu.js",
+    "workspace-dialog.js",
+    "project-editor.js",
+    "variable-scan.js",
     "native-multi-scan.js",
     "fpga-data.js",
     "native-fpga-library.js"

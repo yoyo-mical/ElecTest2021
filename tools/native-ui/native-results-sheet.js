@@ -100,7 +100,7 @@
   function download(scope){native('results.export',{scope,runId:api.snapshot().runId}).catch(e=>notify(e.message));}
   document.getElementById('measurement-export').onclick=()=>download('current');
   document.getElementById('sheet-export-all').onclick=()=>download('all');
-  document.getElementById('sheet-clear-records').onclick=()=>{if(!edits.canEdit())return;const ids=retainedGroups().filter(g=>edits.canEdit(g.runId)).map(g=>g.runId);if(!ids.length||!window.confirm('删除全部 '+ids.length+' 组测量结果？曲线和导出同步更新，可撤销。'))return;edits.deleteGroups(ids);};
+  document.getElementById('sheet-clear-records').onclick=async()=>{if(!edits.canEdit())return;const ids=retainedGroups().filter(g=>edits.canEdit(g.runId)).map(g=>g.runId);if(!ids.length||!await ElecConfirm('删除全部 '+ids.length+' 组测量结果？曲线和导出同步更新，可撤销。'))return;edits.deleteGroups(ids);};
   window.addEventListener('electest:measurements',e=>update(e.detail));
   window.addEventListener('electest:measurement-view',e=>{current=e.detail;renderCurrent();renderAll();});
   window.addEventListener('electest:measurements-cleared',()=>{records.clear();renderAll();});

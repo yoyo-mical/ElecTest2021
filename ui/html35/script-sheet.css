@@ -1,10 +1,14 @@
 #sheet-view{padding:12px;gap:9px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-#sheet-view[hidden]{display:none!important}.script-sheet-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}.script-sheet-toolbar strong{font-size:11px;color:var(--theme-text);font-weight:600}.script-sheet-toolbar button{font-size:10px;min-height:28px;padding:4px 7px}
-.script-sheet-note{font-size:10px;line-height:1.7;color:var(--theme-muted);margin:0;flex-shrink:0}.script-sheet-scroll{flex:1;min-height:0;overflow:auto;border:1px solid var(--theme-border);border-radius:5px}
+#sheet-view[hidden]{display:none!important}
+#script-sheet-locate{font-size:inherit;padding:2px 8px;margin-inline-start:6px;min-height:24px}
+#script-sheet-locate[hidden]{display:none}
+.script-sheet-scroll{flex:1;min-height:0;overflow:auto;border:1px solid var(--theme-border);border-radius:5px}
 #script-instruction-table{width:100%;border-collapse:collapse;table-layout:auto}#script-instruction-table th{position:sticky;top:0;z-index:1;background:var(--theme-chrome);font-size:10px;padding:8px 10px;white-space:nowrap}#script-instruction-table td{font:11px/1.8 Consolas,"Microsoft YaHei",monospace;padding:7px 10px;border-bottom:1px solid var(--theme-border);vertical-align:top}#script-instruction-table td:first-child{width:48px;color:var(--theme-muted)}#script-instruction-table td:nth-child(2){width:60px;font-size:10px;white-space:nowrap}#script-instruction-table td:last-child{white-space:pre}#script-instruction-table tbody tr{cursor:pointer}#script-instruction-table tr[data-kind=注释]{color:var(--theme-muted)}#script-instruction-table tr.selected{background:var(--theme-tint)}#script-sheet-empty{font-size:11px;color:var(--theme-muted);padding:15px}
-#code.expanded #sheet-view{padding:20px;gap:12px}#code.expanded .script-sheet-toolbar strong{font-size:14px}#code.expanded .script-sheet-toolbar button{font-size:12px;min-height:32px}#code.expanded .script-sheet-note{font-size:11px}#code.expanded #script-instruction-table th,#code.expanded #script-instruction-table td{font-size:12px;padding:11px 14px}
+#code.expanded #sheet-view{padding:20px;gap:12px}#code.expanded #script-instruction-table th,#code.expanded #script-instruction-table td{font-size:12px;padding:11px 14px}
 #measurement-all-view{flex:1;min-height:0;min-width:0;overflow:hidden}#measurement-all-view .measurement-scroll{overflow:auto}
 #measurement-all-view .measurement-scroll thead tr:nth-child(2) th{top:var(--group-header-height,31px)}
 
 #measurement-all-table tbody tr>td:first-child{position:sticky;left:0;z-index:1;background:var(--theme-surface)}
 #measurement-all-table thead tr:first-child>th:first-child{left:0;z-index:4;background:var(--theme-chrome)}
+
+#code .panel-header #script-sheet-locate{position:static;flex:0 0 auto;width:auto;min-width:max-content;margin-left:12px;padding:2px 9px;white-space:nowrap}

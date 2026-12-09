@@ -463,7 +463,7 @@ namespace Testplan
         private string reset = "AA 97 0F 00 12 48";
         internal static Action<string> WebMeasurementStarting,WebMeasurementFinished;
         private void controlCodeRun(string str) {
-            string test=str.Trim();bool measurement=new[]{"VCOM","VGH","VGL","CKV","CKH","Gamma","Lv","Flicker","MultiScan"}.Contains(test);
+            string test=str.Trim();bool measurement=new[]{"VCOM","VGH","VGL","CKV","CKH","Gamma","Lv","Flicker","MultiScan"}.Contains(test)||(test=="ScopedScan"&&arrstr.Length>2&&arrstr[2]!="-");
             if(!measurement&&new[]{"Save","Read","DownLoad","Pattern","Position"}.Contains(test)&&WebMeasurementFinished!=null)WebMeasurementFinished(test);
             if(measurement&&WebMeasurementStarting!=null)WebMeasurementStarting(test);
             try { controlCodeRunCore(str); }
@@ -477,6 +477,7 @@ namespace Testplan
             switch (str)
             {
                 case " MultiScan": RunMultiScan();break;
+                case " ScopedScan": RunScopedScan();break;
                 case " DelayMs":
                     {uint ms;if(arrstr.Length<2||!uint.TryParse(arrstr[1],out ms)||ms>1000000)throw new InvalidOperationException("DelayMs等待时间无效。");TimeDelay(ms);break;}
                 case " Delay":
@@ -672,7 +673,8 @@ namespace Testplan
                     }
                 case " DownLoad":
                     {
-                        string dlCode = "AA01" + textBox3.Text + "0F001248";
+                        string content = arrstr.Length > 1 ? string.Concat(arrstr.Skip(1)).Trim() : textBox3.Text;
+                        string dlCode = "AA01" + content + "0F001248";
                         dlCode = Regex.Replace(dlCode,@"\s+","");
                         armCodeSend(dlCode);
                         break;

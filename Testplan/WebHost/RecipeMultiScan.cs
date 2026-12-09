@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
 
 namespace Testplan {
@@ -10,6 +13,21 @@ namespace Testplan {
         internal Func<bool> WebScanMeterConnected;
         internal int WebScanPoint;
         internal static string WebScanParameters;
+
+        private void RunScopedScan() {
+            int delay;
+            if(arrstr.Length!=4 || !int.TryParse(arrstr[1],out delay) || delay<0 || delay>1000000 ||
+               !new[]{"Lv","Flicker","-"}.Contains(arrstr[2]))
+                throw new InvalidOperationException("模块扫描格式无效。");
+            var frames=ScopedScanCompiler.Prepare(arrstr[3],arrstr[2]=="-");
+            if(arrstr[2]=="-"){
+                if(!UART.sp.IsOpen)throw new InvalidOperationException("请先连接串口。");
+                foreach(var frame in frames[0].Data)UART.WebWriteBytes(frame);
+                if(delay>0)TimeDelay((uint)delay);
+                return;
+            }
+            RunScanFrames(frames,delay,arrstr[2]);
+        }
 
         private void RunMultiScan() {
             int delay;
@@ -27,23 +45,24 @@ namespace Testplan {
                 throw new InvalidOperationException("测点值无效，最多4096点。");
             var modules=axes.Where(a=>a!="GRAY").ToArray();
             var compile=modules.Length==0?null:WebScanScript.WebPrepareCombinedScan(modules);
-            if(WebScanMeterConnected==null||!WebScanMeterConnected()||!UART.sp.IsOpen)
-                throw new InvalidOperationException("请先连接串口和色度分析仪。");
             var frames=values.Select(row=>{
                 var codes=axes.Select((axis,index)=>new {axis,code=row.Substring(index*2,2).ToUpperInvariant()})
                     .ToDictionary(v=>v.axis,v=>v.code);
                 string gray;
                 var data=new List<byte[]>();
                 if(compile!=null)data.Add(compile(codes));
-                if(codes.TryGetValue("GRAY",out gray)){
-                    string channels=pattern=="00"?"00"+gray+"00"+gray+"00"+gray:"00"+gray;
-                    data.Add(SerialPayload.Parse("AA0200"+pattern+channels+"0F001248","HEX","none"));
-                }
+                if(codes.TryGetValue("GRAY",out gray))data.Add(ScopedScanCompiler.PatternFrame(pattern,gray));
                 var parameters=string.Join(" / ",axes.Select(axis=>axis=="GRAY"
                     ? "Pattern "+pattern+" 灰阶="+Convert.ToInt32(codes[axis],16)
                     : axis+"="+codes[axis]));
-                return new {data,parameters};
+                return new ScanFrame {Data=data,Parameters=parameters};
             }).ToArray();
+            RunScanFrames(frames,delay,metric);
+        }
+
+        private void RunScanFrames(ScanFrame[] frames,int delay,string metric) {
+            if(WebScanMeterConnected==null||!WebScanMeterConnected()||!UART.sp.IsOpen)
+                throw new InvalidOperationException("请先连接串口和色度分析仪。");
             DataChart.CurrentTest="MultiScan "+metric;
             DataChart.ExpectedCount=frames.Length;
             DataChart.fs.intEdit(0);
@@ -51,17 +70,78 @@ namespace Testplan {
                 for(int i=0;i<frames.Length;i++){
                     if(!WebCheckpoint())break;
                     WebScanPoint=i+1;
-                    foreach(var frame in frames[i].data)UART.WebWriteBytes(frame);
+                    foreach(var frame in frames[i].Data)UART.WebWriteBytes(frame);
                     if(delay>0)TimeDelay((uint)delay);
                     if(!WebCheckpoint())break;
                     CA410.Measurement();
                     if(!CA410.webMeasurementAvailable)throw new InvalidOperationException("未取得有效的测量结果。");
                     double value=metric=="Lv"?CA410.Lv:CA410.FMAcheck=="true"?CA410.FMA:CA410.JEITA;
-                    WebScanParameters=frames[i].parameters;
+                    WebScanParameters=frames[i].Parameters;
                     DataChart.fs.intstrstrEdit(0,(i+1).ToString(CultureInfo.InvariantCulture),value.ToString("R",CultureInfo.CurrentCulture));
                 }
             } finally {WebScanPoint=0;WebScanParameters=null;}
         }
+    }
+
+    internal sealed class ScanFrame {
+        internal List<byte[]> Data;
+        internal string Parameters;
+    }
+
+    internal static class ScopedScanCompiler {
+        [DataContract]
+        private sealed class ScopedScan {
+            [DataMember(Name="labels")] public string[] labels;
+            [DataMember(Name="template")] public string[] template;
+            [DataMember(Name="values")] public string[] values;
+            [DataMember(Name="gray")] public string gray;
+        }
+
+        internal static ScanFrame[] Prepare(string payload,bool sendOnly) {
+            if(payload.Length>360000)throw new InvalidOperationException("模块扫描内容过长。");
+            ScopedScan scan;
+            using(var stream=new MemoryStream(Convert.FromBase64String(payload)))
+                scan=(ScopedScan)new DataContractJsonSerializer(typeof(ScopedScan)).ReadObject(stream);
+            if(scan==null || scan.labels==null || scan.template==null || scan.values==null ||
+               !new[]{"-","00","01","07"}.Contains(scan.gray) || scan.labels.Length>128 ||
+               scan.labels.Any(string.IsNullOrWhiteSpace) || scan.labels.Distinct().Count()!=scan.labels.Length ||
+               scan.values.Length<1 || scan.values.Length>4096)
+                throw new InvalidOperationException("模块扫描内容无效。");
+            bool gray=scan.gray!="-";
+            int columns=scan.labels.Length+(gray?1:0);
+            if(scan.values.Any(row=>row==null||row.Length!=columns*2||!Regex.IsMatch(row,@"\A[0-9A-F]*\z")) ||
+               scan.template.Any(line=>line==null||!Regex.IsMatch(line,@"\A(?:[0-9A-Fa-f ]|@[0-9]{1,3}@)+\z")) ||
+               scan.template.Sum(line=>line.Length)>8192 || (scan.template.Length==0&&!gray))
+                throw new InvalidOperationException("模块指令或测点值无效。");
+            if(sendOnly&&(scan.values.Length!=1||gray))
+                throw new InvalidOperationException("下发 Code 只支持一组值。");
+            return scan.values.Select(row=>{
+                var data=new List<byte[]>();
+                if(scan.template.Length>0){
+                    var hex=string.Concat(scan.template.Select(line=>{
+                        var instruction=Regex.Replace(line,@"@([0-9]{1,3})@",match=>{
+                            int index=int.Parse(match.Groups[1].Value,CultureInfo.InvariantCulture);
+                            if(index>=scan.labels.Length)throw new InvalidOperationException("模块参数引用无效。");
+                            return row.Substring(index*2,2);
+                        });
+                        return "0"+instruction.Replace(' ','0');
+                    }));
+                    if(hex.Length==0||hex.Length>2048||hex.Length%4!=0)
+                        throw new InvalidOperationException("模块指令必须是完整的16位字，最多512字。");
+                    data.Add(SerialPayload.Parse("AA01"+hex+"0F001248","HEX","none"));
+                }
+                if(gray)data.Add(PatternFrame(scan.gray,row.Substring(row.Length-2)));
+                var parameters=string.Join(" / ",scan.labels.Select((label,i)=>label+"="+row.Substring(i*2,2)));
+                if(gray)parameters+=(parameters.Length==0?"":" / ")+"灰阶="+Convert.ToInt32(row.Substring(row.Length-2),16);
+                return new ScanFrame {Data=data,Parameters=parameters};
+            }).ToArray();
+        }
+
+        internal static byte[] PatternFrame(string pattern,string gray) {
+            string channels=pattern=="00"?"00"+gray+"00"+gray+"00"+gray:"00"+gray;
+            return SerialPayload.Parse("AA0200"+pattern+channels+"0F001248","HEX","none");
+        }
+
     }
 
     public partial class ARMCode {

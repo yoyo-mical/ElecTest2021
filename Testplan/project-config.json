@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "tables": [
+    [
+      [
+        "G6_STD_21.5_4IC"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC"
+      ]
+    ],
+    [
+      [
+        "G6_STD_21.5_4IC",
+        "VCOM",
+        "",
+        "//VCOM\n11E 221\n109 2A5\n11F 2FB\n11E 210\n11D 203\n11E 210\n102 VCOM\n103 201\n//ENDVCOM"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "VGH",
+        "",
+        "//VGH\n11E 221\n109 2A5\n11F 2FB\n11E 210\n11D 203\n11E 210\n108 VGH\n109 222\n//ENDVGH"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "VGL",
+        "",
+        "//VGL\n11E 221\n109 2A5\n11F 2FB\n11E 210\n11D 203\n11E 210\n108 23C\n109 VGL\n//ENDVGL"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "RGBRGB",
+        "",
+        "RGBRGB\n11E 221\n109 2A5\n11F 2FB\n11E 230\n11D 203\n11E 232\n114 200\n115 200"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "CKH",
+        "",
+        "//CKH\n11E 221\n109 2A5\n11F 2FB\n11E 230\n11D 203\n11E 240\n11D 203\n11E 250\n11D 203\n11E 232\n102 CKH\n11E 245\n109 CKH\n10D CKH\n112 CKH\n11D CKH\n11E 246\n106 CKH\n10D CKH\n11E 25D\n100 CKH\n101 CKH\n102 CKH\n103 CKH\n104 CKH\n105 CKH\n106 CKH\n108 CKH\n109 CKH\n10A CKH\n10B CKH\n10C CKH\n10D CKH\n10E CKH\n110 CKH\n111 CKH\n112 CKH\n113 CKH\n114 CKH\n115 CKH\n116 CKH\n11E 232\n103 212\n104 212\n105 212\n11E 25D\n118 212\n//ENDCKH"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VCOM",
+        "",
+        "//VCOM\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n110 31D 203\n110 302 vcom\n110 303 201\n//ENDVCOM"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGH 12V",
+        "",
+        "//VGH\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n110 31D 203\n110 308 VGH\n110 309 236\n//ENDVGH"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGL 12V",
+        "",
+        "//VGL\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n110 31D 203\n110 308 264\n110 309 VGL\n//ENDVGL"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGH 10V",
+        "",
+        "//VGH\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n110 31D 203\n110 308 VGH\n110 309 222\n//ENDVGH"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGL 10V",
+        "",
+        "//VGL\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n110 31D 203\n110 308 23C\n110 309 VGL\n//ENDVGL"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "RGBRGB",
+        "",
+        "RGBRGB\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n130 31D 203\n132 314 200\n132 315 200\n132 316 200\n132 317 200"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "CKH",
+        "",
+        "//CKH\n1D0 30D 25A\n1D0 30E 228\n121 309 2A5\n130 31D 203\n140 31D 203\n150 31D 203\n132 302 CKH\n145 309 CKH\n145 30D CKH\n145 312 CKH\n145 31D CKH\n146 306 CKH\n146 30D CKH\n15D 300 CKH\n15D 301 CKH\n15D 302 CKH\n15D 303 CKH\n15D 304 CKH\n15D 305 CKH\n15D 306 CKH\n15D 308 CKH\n15D 309 CKH\n15D 30A CKH\n15D 30B CKH\n15D 30C CKH\n15D 30D CKH\n15D 30E CKH\n15D 310 CKH\n15D 311 CKH\n15D 312 CKH\n15D 313 CKH\n15D 314 CKH\n15D 315 CKH\n15D 316 CKH\n//ENDCKH"
+      ]
+    ],
+    [
+      [
+        "G6_STD_21.5_4IC",
+        "15点Flicker",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 01 59 00\nPosition\nPattern 01 16 7F\nFlicker\nGoto 2 14\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "Gamma",
+        "VCOM",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 00 00 7F 7F 7F\nFlicker\nGamma 1 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "VGHL",
+        "VCOM; VGH; VGL",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 7F 7F 7F\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 01 20 FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "Crosstalk",
+        "VCOM",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 01 01 7F\nPosition\nLv\nDelay 1\nPattern 01 07 7F\nDelay 1\nLv\nDelay 1\nPattern 00 00 7F 7F 7F\nDelay 1\nLv\nGoto 4 3\nPattern 02 5E 7F 00\nPosition\nLv\nDelay 1\nPattern 02 5E 7F FF\nDelay 1\nLv\nDelay 1\nPattern 00 00 7F 7F 7F\nDelay 1\nLv\nDelay 1\nGoto 16 3\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "15点Vcom",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 01 59 00\nPosition\nPattern 01 16 7F\nVCOM 0 30 2 300 false\nGoto 2 14\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "Chargingtime",
+        "VCOM; CKH",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 30 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nCKH C 2C 2 300\nPattern 00 00 00 00 FF\nCKH C 2C 2 300\nPattern 00 00 7F 7F 7F\nCKH C 2C 2 300\nPattern 01 20 FF\nCKH C 2C 2 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "Vcom shift",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 30 2 300 true\nDelay 60\nFlicker\nDelay 300\nGoto 3 23\nFlicker\nVCOM 0 30 2 300 true\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_STD_21.5_4IC",
+        "Shift%",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 30 2 300 true\nFlicker\nDelay 6\nFlicker\nGoto 3 598\nVCOM 0 30 2 300 true\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "15点Flicker",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 01 16 7F\nFlicker\nGoto 2 14\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "Gamma",
+        "VCOM",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 00 00 7F 7F 7F\nFlicker\nGamma 1 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGHL 12V",
+        "VCOM; VGH 12V; VGL 12V",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nVGH 64 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 FF\nVGH 64 0 14 300\nVGL 4A E 14 300\nPattern 00 00 7F 7F 7F\nVGH 64 0 14 300\nVGL 4A E 14 300\nPattern 01 20 FF\nVGH 64 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "VGHL 10V",
+        "VCOM; VGH 10V; VGL 10V",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 7F 7F 7F\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 01 20 FF\nVGH 3C 0 14 300\nVGL 4A E 14 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "Crosstalk",
+        "VCOM",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 01 7F\nPosition\nLv\nDelay 1\nPattern 01 07 7F\nDelay 1\nLv\nDelay 1\nPattern 00 00 7F 7F 7F\nDelay 1\nLv\nGoto 4 3\nPattern 02 5E 7F 00\nPosition\nLv\nDelay 1\nPattern 02 5E 7F FF\nDelay 1\nLv\nDelay 1\nPattern 00 00 7F 7F 7F\nDelay 1\nLv\nDelay 1\nGoto 16 3\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "15点Vcom",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 01 16 7F\nVCOM 0 2A 2 300 false\nGoto 2 14\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "chargingtime 10V",
+        "VCOM; CKH",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nCKH 1A 3C 2 300\nPattern 00 00 00 00 FF\nCKH 1A 3C 2 300\nPattern 00 00 7F 7F 7F\nCKH 1A 3C 2 300\nPattern 01 20 FF\nCKH 1A 3C 2 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "chargingtime 12V",
+        "VCOM; CKH",
+        "Pattern 00 00 7F 7F 7F\nDelay 300\nPattern 01 16 7F\nVCOM 0 2A 2 300 true\nPattern 01 59 00\nPosition\nPattern 00 00 FF FF FF\nCKH 12 3C 2 300\nPattern 00 00 00 00 FF\nCKH 12 3C 2 300\nPattern 00 00 7F 7F 7F\nCKH 12 3C 2 300\nPattern 01 20 FF\nCKH 12 3C 2 300\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "Vcom shift",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 2A 2 300 true\nDelay 60\nFlicker\nDelay 300\nGoto 3 23\nFlicker\nVCOM 0 2A 2 300 true\nPattern 00 00 00 00 00"
+      ],
+      [
+        "G6_诺博-小鹏_17.3_1IC",
+        "Shift%",
+        "VCOM",
+        "Pattern 01 16 7F\nVCOM 0 2A 2 300 true\nFlicker\nDelay 6\nFlicker\nGoto 3 598\nVCOM 0 2A 2 300 true\nPattern 00 00 00 00 00"
+      ]
+    ]
+  ]
+}

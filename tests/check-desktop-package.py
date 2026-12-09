@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys,struct,hashlib,json,subprocess
 root=Path(sys.argv[1]);components=root/'程序及运行组件';icon=Path(__file__).resolve().parents[1]/'Testplan/Branding/ElecTest2026.ico'
-assert sorted(p.name for p in root.iterdir())==sorted(['ElecTest2026.exe','settings.json','程序及运行组件'])
-assert json.loads((root/'settings.json').read_text())['licensePath']==''
+assert sorted(p.name for p in root.iterdir())==sorted(['ElecTest2026.exe','settings.json','程序及运行组件','project-config.json'])
+assert (root/'settings.json').read_bytes()==(Path(__file__).resolve().parents[1]/'tools/trial-settings.json').read_bytes()
 raw=icon.read_bytes();count=struct.unpack_from('<H',raw,4)[0];expected=[]
 for i in range(count):
  size,start=struct.unpack_from('<II',raw,6+16*i+8);expected.append(hashlib.sha256(raw[start:start+size]).hexdigest())
@@ -34,6 +34,6 @@ assert not (components/'settings.json').exists(),'Only root settings should be s
 assert not any(p.suffix.lower() in ['.pdb','.cs','.cpp','.c','.lib'] or p.name.lower().startswith('mapping') for p in root.rglob('*') if p.is_file())
 manifest=json.loads((components/'PACKAGE-INFO.json').read_text())
 for relative,h in manifest['files'].items():assert hashlib.sha256((root/relative).read_bytes()).hexdigest()==h
-print('PASS exactly 3 root entries, native x86 GUI entry, managed x86 main, identical multi-size icons, root-only settings, SHA256 manifest, no source/PDB/mapping')
+print('PASS four root entries, native x86 GUI entry, managed x86 main, identical multi-size icons, root-only settings, SHA256 manifest, no source/PDB/mapping')
 
 subprocess.run(['python3',str(Path(__file__).with_name('check-desktop-ui-sync.py')),str(components/'Web')],check=True)

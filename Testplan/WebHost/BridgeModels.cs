@@ -90,6 +90,7 @@ namespace Testplan {
     [DataContract] internal sealed class WebReply {
         [DataMember] public string type="reply";
         [DataMember] public string[][][] projectTables;
+        [DataMember(EmitDefaultValue=false)] public string projectJson;
         [DataMember] public string id;
         [DataMember] public bool ok;
         [DataMember] public string error;

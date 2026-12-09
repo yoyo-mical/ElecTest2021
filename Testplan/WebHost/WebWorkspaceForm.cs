@@ -13,7 +13,7 @@ namespace Testplan {
         private readonly Timer stateTimer=new Timer{Interval=500};
         private string path="",lastError="";
         private LicenseSettings licenseSettings = new LicenseSettings();
-        private bool closed,refreshing,ready,authorized,operationQueued,cancelQueued,closeApproved,closePending,closePrompt;
+        private bool closed,refreshing,ready,authorized,projectDialogOpen,operationQueued,cancelQueued,closeApproved,closePending,closePrompt;
         private readonly Label failure=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Visible=false,Padding=new Padding(30)};
         public WebWorkspaceForm(){
             Text="ElecTest2026 · Design by Wuhao Studio";Font=new Font("Segoe UI",9f);AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);MinimumSize=new Size(900,650);Size=new Size(1600,980);StartPosition=FormStartPosition.CenterScreen;
@@ -120,12 +120,54 @@ namespace Testplan {
             return FinishExport(completion.Task);
         }
         private async Task FinishExport(Task task){try{await task;}finally{resultExportOpen=false;}}
+        private string projectPath=Path.Combine(PackageLayout.Root,"project-config.json");
+        private string candidatePath,candidateText,loadedText;
+        private static string ReadProject(string file){
+            if(!File.Exists(file))return null;
+            if(new FileInfo(file).Length>4*1024*1024)throw new IOException("项目文件超过 4 MB。");
+            return File.ReadAllText(file);
+        }
+        private WebReply HandleProject(WebRequest request){
+            var reply=new WebReply{id=request.id,ok=true};
+            switch(request.operation){
+            case "project.load":
+                candidatePath=projectPath;
+                candidateText=ReadProject(projectPath);
+                reply.path=candidatePath;reply.projectJson=candidateText;break;
+            case "project.pick":
+                using(var dialog=new OpenFileDialog{Filter="项目配置 JSON|*.json"}){
+                    if(dialog.ShowDialog(this)!=DialogResult.OK)break;
+                    candidatePath=dialog.FileName;candidateText=ReadProject(candidatePath);
+                    reply.path=candidatePath;reply.projectJson=candidateText;
+                }
+                break;
+            case "project.activate":
+                if(candidatePath==null||request.args.path!=candidatePath)throw new IOException("请重新打开项目文件。");
+                projectPath=candidatePath;loadedText=candidateText;candidatePath=null;break;
+            case "project.write":
+                var text=request.args.text;
+                if(String.IsNullOrEmpty(text)||System.Text.Encoding.UTF8.GetByteCount(text)>4*1024*1024)throw new IOException("项目配置大小无效。");
+                var temp=projectPath+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try{
+                    using(var guard=new FileStream(projectPath+".lock",FileMode.OpenOrCreate,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose)){
+                        if(ReadProject(projectPath)!=loadedText)throw new IOException("配置文件已在外部修改，请重新加载后保存。");
+                        File.WriteAllText(temp,text,new System.Text.UTF8Encoding(false));
+                        if(File.Exists(projectPath))File.Replace(temp,projectPath,projectPath+".bak");
+                        else File.Move(temp,projectPath);
+                        loadedText=text;
+                    }
+                }finally{if(File.Exists(temp))File.Delete(temp);}
+                break;
+            default:throw new InvalidOperationException("未知项目操作。");
+            }
+            return reply;
+        }
         private async void OnMessage(object sender,CoreWebView2WebMessageReceivedEventArgs e){
             if(e.Source!=AppUrl||closed)return;
             ready=true;
             WebRequest request=null;
             try{
-                var json=e.TryGetWebMessageAsString();if(json==null||json.Length>1048576)throw new InvalidOperationException("本机请求过大。");
+                var json=e.TryGetWebMessageAsString();if(json==null||json.Length>12*1024*1024)throw new InvalidOperationException("本机请求过大。");
                 request=WebJson.Decode<WebRequest>(json);if(request==null||string.IsNullOrEmpty(request.id)||request.id.Length>80||string.IsNullOrEmpty(request.operation))throw new InvalidOperationException("本机请求无效。");
                 var args=request.args??new WebArguments();
                 if(request.operation=="hello"){Post(new WebReply{id=request.id,ok=true,state=State()});return;}
@@ -135,6 +177,15 @@ namespace Testplan {
                 if(request.operation=="exit"){Post(new WebReply{id=request.id,ok=true,state=State()});BeginInvoke(new Action(Close));return;}
                 if(request.operation=="pause"||request.operation=="resume"){AppLicense.Ensure();if(backend==null)throw new InvalidOperationException("尚未初始化。");backend.Pause(request.operation=="pause");Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 AppLicense.Ensure();if(backend==null)throw new UnauthorizedAccessException("请先完成授权检查。");
+                if(request.operation.StartsWith("project.",StringComparison.Ordinal)){
+                    if(backend.Busy||operationQueued||projectDialogOpen)throw new InvalidOperationException("请先完成当前操作。");
+                    projectDialogOpen=true;
+                    try{
+                        await Task.Yield();
+                        if(!closed)Post(HandleProject(request));
+                    }finally{projectDialogOpen=false;}
+                    return;
+                }
                 if(request.operation=="clipboard.copy"){if((args.text??"").Length>300000)throw new InvalidOperationException("复制内容过长。");if(!string.IsNullOrEmpty(args.text))Clipboard.SetText(args.text);Post(new WebReply{id=request.id,ok=true,state=State()});return;}
                 if(request.operation=="ui.scale") { InterfaceScale.Factor(args.uiScale);AppLicense.SaveUiScale(args.uiScale);licenseSettings.uiScale=args.uiScale;browser.ZoomFactor=InterfaceScale.Factor(args.uiScale);Post(new WebReply{id=request.id,ok=true,state=State()});return; }
                 if(request.operation=="recipe.browse"){if(backend.Busy)throw new InvalidOperationException("运行时不能选择文件。");string chosen=null;if(args.scope=="save"){using(var dialog=new FolderBrowserDialog())if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.SelectedPath;}else{using(var dialog=new OpenFileDialog{Filter="脚本文件|*.txt;*.arm|所有文件|*.*"})if(dialog.ShowDialog(this)==DialogResult.OK)chosen=dialog.FileName;}Post(new WebReply{id=request.id,ok=true,path=chosen,state=State()});return;}
@@ -156,11 +207,14 @@ namespace Testplan {
                     operationQueued=false;
                     if(closed)return;
                     if(cancelQueued){cancelQueued=false;Post(new WebReply{id=scheduled.id,ok=true,state=State()});if(closePending)BeginInvoke(new Action(Close));return;}
-                    try{Post(backend.Execute(scheduled));}
+                    try{Post(backend.Execute(scheduled,this));}
                     catch(Exception ex){Post(new WebReply{id=scheduled.id,ok=false,error=ex.Message,state=State()});}
                     if(closePending)BeginInvoke(new Action(Close));
                 }));
-            }catch(Exception ex){Post(new WebReply{id=request!=null?request.id:"",ok=false,error=ex.Message,state=State()});}
+            }catch(Exception ex){
+                if(request!=null&&request.operation.StartsWith("project.",StringComparison.Ordinal))StartupDiagnostics.Write(request.operation+": "+ex);
+                Post(new WebReply{id=request!=null?request.id:"",ok=false,error=ex.Message,state=State()});
+            }
         }
     }
 }

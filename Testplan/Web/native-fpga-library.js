@@ -4,8 +4,6 @@ const panel=document.querySelector('#patterns');
 const library=document.querySelector('#pattern-grid');
 const categories=panel.querySelector('.pattern-categories');
 categories.previousElementSibling?.querySelector('#pattern-count')?.parentElement.setAttribute('hidden','');
-const names=['纯色','串扰','条块与渐变','棋盘格','Flicker','线条与对位','组合图案'];
-const groups=[...new Set(fpgaRows.map(row=>row.group))];
 const controls=document.createElement('section');
 controls.id='fpga-controls';
 controls.innerHTML='<div class="fpga-library-heading"><b>PATTERN LIBRARY</b><small></small></div><div class="row"><select aria-label="图案分类"></select><input type="search" placeholder="搜索名称或 HEX 编号" aria-label="搜索图案"></div>';
@@ -15,17 +13,14 @@ const catalog=document.createElement('div');catalog.className='fpga-catalog';
 controls.before(layout);layout.append(catalog);catalog.append(controls,library);
 const select=controls.querySelector('select'),search=controls.querySelector('input');
 const tabs=document.createElement('div');tabs.className='fpga-tabs';controls.append(tabs);
-['常用',...names.slice(0,5),'重载',...names.slice(5),'BMP','全部'].forEach(name=>{
- select.add(new Option(name));const tab=document.createElement('button');tab.type='button';tab.textContent=name;
- if(['板载图片','旧版兼容'].includes(name))tab.className='fpga-extra';
- tab.onclick=()=>{select.value=name;render();};tabs.append(tab);
-});select.hidden=true;
-const quickCategories=new Set(['常用','棋盘格','Flicker','重载','组合图案']);
-for(const tab of tabs.children)if(!quickCategories.has(tab.textContent))tab.classList.add('fpga-secondary-tab');
-const more=panel.querySelector('[data-workspace-more="patterns"]');
-function syncCategories(){tabs.classList.toggle('show-all',panel.classList.contains('workspace-details-open'));}
-if(more)new MutationObserver(syncCategories).observe(panel,{attributes:true,attributeFilter:['class']});
-syncCategories();
+for(const name of ['常用','Flicker 和重载']){
+ select.add(new Option(name));
+ const tab=document.createElement('button');
+ tab.type='button';tab.textContent=name;
+ tab.onclick=()=>{select.value=name;render();};
+ tabs.append(tab);
+}
+select.hidden=true;
 const details=document.createElement('section');
 details.id='fpga-details';
 const adjustment=document.createElement('details');adjustment.open=true;adjustment.className='fpga-adjustment';
@@ -65,6 +60,10 @@ new MutationObserver(arrange).observe(panel,{attributes:true,attributeFilter:['c
 for(const id of ["red","gray","back"])panel.querySelector("#"+id)?.closest("fieldset")?.setAttribute("hidden","");
 const legacy=[...library.children];
 const originalActions=legacy.map(card=>card.onclick);
+const commonSingleValueCodes=new Set(patternDefinitions.map(def=>String(def[3]).split(',').filter(Boolean))
+ .filter(([kind])=>kind==='1').map(([,code])=>code));
+const flickerRows=fpgaRows.filter(row=>/^flicker\s*-/i.test(row.name)&&!commonSingleValueCodes.has(row.code));
+
 const shortNames={red:'红',green:'绿',blue:'蓝',gray128:'灰'};
 const labels={
  '00':['红 R','绿 G','蓝 B'],'20':['偶数行灰阶'],'45':['奇数行灰阶','偶数行灰阶'],
@@ -105,10 +104,16 @@ function show(row){
  const params=valid?tokens.slice(4,-4).filter((_,i)=>i%2===1).map(v=>parseInt(v,16)):[];
  const controls=[];
  const solid=row.code==='00';
- const channels={12:[0],13:[1],14:[2]};
+ let grayInput;
  if(solid&&params.length===3){
-  const active=channels[row.row]||[0,1,2];
-  number('灰阶',params[active[0]],255,(b,v)=>{for(let i=0;i<3;i++)b[i]=active.includes(i)?v:0;});
+  form.classList.add('fpga-solid-params');
+  ['R','G','B'].forEach((label,i)=>number(label,params[i],255,(bytes,value)=>bytes[i]=value));
+  const grayLabel=document.createElement('label');grayLabel.className='fpga-solid-gray';grayLabel.textContent='灰阶';
+  const gray=document.createElement('input');gray.type='number';gray.min=0;gray.max=255;gray.step=1;
+  gray.setAttribute('aria-label','纯色灰阶');gray.value=params.every(value=>value===params[0])?params[0]:'';
+  gray.placeholder='0–255';
+  grayInput=gray;
+  grayLabel.append(gray);form.append(grayLabel);
  }
  function number(label,value,max,apply){
   const el=document.createElement('label');el.textContent=label;
@@ -147,7 +152,7 @@ function show(row){
  status.textContent=pending||unverified?'待确认 · 查看资料示例':controls.length?'':'固定画面';
  const button=document.createElement('button');
  button.type='button';button.textContent='应用到设备';
- const allowedCustom=valid&&!pending&&!unverified&&['00','01','07','20'].includes(row.code);
+ const allowedCustom=valid&&!pending&&!unverified&&(['00','01','07','20'].includes(row.code)||flickerRows.includes(row));
  const canApply=allowedCustom||!!row.original;
  button.disabled=!canApply;
  if(!canApply)status.textContent='仅预览 · 指令待实机确认';
@@ -160,7 +165,21 @@ function show(row){
   applyState(reply.state,true);
   status.textContent='已发送';
  });
- details.append(button);
+ if(solid&&grayInput){
+  button.textContent='应用 RGB';
+  form.append(button);
+  const grayButton=document.createElement('button');grayButton.type='button';grayButton.textContent='应用 Gray';
+  grayButton.disabled=!canApply;
+  grayButton.onclick=safe(async()=>{
+   if(!grayInput.reportValidity()||grayInput.value==='')return;
+   const value=grayInput.valueAsNumber;
+   const bytes=[...tokens];
+   for(const index of [5,7,9])bytes[index]=hex(value);
+   const reply=await native('serial.send',{fields:{'serial.send':bytes.join(' '),'serial.sendMode':'HEX','serial.ending':'none'}});
+   applyState(reply.state,true);status.textContent='已发送 Gray '+value;
+  });
+  form.append(grayButton);
+ }else details.append(button);
  update();
 }
 function render(){
@@ -185,14 +204,7 @@ function render(){
   });
   legacy[0]?.click();return;
  }
- if(select.value==='重载'){controls.querySelector('small').textContent='0 个图案';details.textContent='图案归类待确认';summary.textContent='参数调整';return;}
- if(select.value==='旧版兼容'){library.append(...legacy.filter(card=>card.textContent.toLowerCase().includes(q)));return;}
- if(select.value==='BMP'){
-  details.replaceChildren();const label=document.createElement('label');label.textContent='板载图片序号（从 0 开始）';
-  const input=document.createElement('input');input.type='number';input.min=0;input.max=65535;input.value=0;
-  const frame=document.createElement('code');const update=()=>{const n=input.valueAsNumber;frame.textContent=Number.isInteger(n)&&n>=0&&n<=65535?'AA 10 '+hex(n>>8)+' '+hex(n&255)+' 0F 00 12 48':'序号超出范围';};input.oninput=update;label.append(input);details.append(label,frame);update();controls.querySelector('small').textContent='板载图片 · AA10';return;
- }
- const rows=fpgaRows.filter(row=>(select.value==='常用'?[12,13,14,15,16,17,20,21,76,77,102].includes(row.row):select.value==='全部'||groups[names.indexOf(select.value)]===row.group)&&(!q||(row.code+' '+row.name).toLowerCase().includes(q)));
+ const rows=flickerRows.filter(row=>!q||(row.code+' '+row.name).toLowerCase().includes(q));
  controls.querySelector('small').textContent=rows.length+' 个图案';
  for(const row of rows){
   const card=document.createElement('button');card.className='pattern-card';card.classList.toggle('active',row===(rows.includes(selected)?selected:rows[0]));
@@ -202,7 +214,6 @@ function render(){
  if(rows.length)show(rows.includes(selected)?selected:rows[0]);else details.textContent='没有匹配的图案';
 }
 select.onchange=render;search.oninput=render;
-const expand=panel.querySelector('[data-expand]');
 
 render();
 })();

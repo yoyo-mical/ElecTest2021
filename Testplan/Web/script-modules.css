@@ -5,3 +5,6 @@
 .run-confirm-table table{width:100%;border-collapse:collapse;text-align:left}
 .run-confirm-table td,.run-confirm-table th{padding:8px;border-bottom:1px solid var(--border,#40536a);white-space:nowrap}
 .run-confirm-table input:not([type=checkbox]){width:4em}
+
+#code .panel-header #script-restore-run-reminder{width:auto;min-height:24px;padding:2px 7px;white-space:nowrap}
+#code #script-restore-run-reminder[hidden]{display:none}

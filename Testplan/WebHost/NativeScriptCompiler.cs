@@ -64,8 +64,34 @@ namespace Testplan {
             if(output.Length>199988)throw new InvalidOperationException("脚本过长。");
             return "AA01"+output+"0F001248";
         }
+        internal void WebDownloadResolved(string script){
+            if(script.Length>100000)throw new InvalidOperationException("脚本最多100000字符。");
+            var output=new System.Text.StringBuilder();
+            foreach(var line in script.Split('\n')){
+                var text=line.Trim();
+                if(text.Length==0)continue;
+                if(!Regex.IsMatch(text,@"\A[0-9A-Fa-f]+(?: [0-9A-Fa-f]+)*\z"))
+                    throw new InvalidOperationException("下发指令包含无效的 HEX 值。");
+                var hex="0"+text.Replace(' ','0');
+                if(hex.Length%2!=0)throw new InvalidOperationException("下发指令不是完整 HEX 字节。");
+                output.Append(hex);
+            }
+            if(output.Length==0||output.Length>199988)throw new InvalidOperationException("下发脚本为空或过长。");
+            UART.WebWriteBytes(SerialPayload.Parse("AA01"+output+"0F001248","HEX","none"));
+        }
         internal void WebDownloadLatest(string[] modules=null){var frame=WebCompileScript(modules);UART.WebWriteBytes(SerialPayload.Parse(frame,"HEX","none"));}
-        internal void WebFormatOnly(){richTextBox1.Text=string.Join("\n",richTextBox1.Text.Split('\n').Where(l=>!string.IsNullOrWhiteSpace(l)).Select(l=>Regex.Replace(l.Trim(),@"[ \t]+"," ")));}
+        internal static string WebFormatScript(string text){
+            var cleaned=Regex.Replace(text,@"/\*[\s\S]*?(?:\*/|$)|//[^\r\n]*|[^/\r\n]+|/(?![/*])",match=>{
+                var segment=match.Value;
+                if(segment.StartsWith("//",StringComparison.Ordinal)||segment.StartsWith("/*",StringComparison.Ordinal))return segment;
+                segment=Regex.Replace(segment,@"[０-９Ａ-Ｆａ-ｆＸｘ]",m=>((char)(m.Value[0]-0xFEE0)).ToString());
+                segment=Regex.Replace(segment,@"\{\{[a-z][\w]*\}\}|[""'“”‘’＂＇,，、;；{}｛｝\[\]［］()（）]",m=>m.Value.StartsWith("{{")?m.Value:" ",RegexOptions.IgnoreCase);
+                segment=Regex.Replace(segment,@"\b0x(?=[0-9a-f]+(?=\s|$))","",RegexOptions.IgnoreCase);
+                return Regex.Replace(segment,@"[^\S\r\n]+"," ");
+            });
+            return string.Join("\n",cleaned.Split('\n').Select(line=>line.Trim()).Where(line=>line.Length>0));
+        }
+        internal void WebFormatOnly(){richTextBox1.Text=WebFormatScript(richTextBox1.Text);}
         internal void WebCommentProtected(){int a=richTextBox1.SelectionStart,b=a+richTextBox1.SelectionLength;string text=richTextBox1.Text;int start=text.LastIndexOf('\n',Math.Max(0,a-1))+1,end=text.IndexOf('\n',Math.Min(text.Length,b));if(end<0)end=text.Length;var lines=text.Substring(start,end-start).Split('\n');Func<string,bool> marker=l=>Regex.IsMatch(l.Trim(),@"^//(END)?(VGH|VGL|VCOM|CKV|CKH|EQ)$",RegexOptions.IgnoreCase);var eligible=lines.Where(l=>l.Trim().Length>0&&!marker(l)).ToArray();bool remove=eligible.Length>0&&eligible.All(l=>l.TrimStart().StartsWith("//"));var replacement=string.Join("\n",lines.Select(l=>l.Trim().Length==0||marker(l)?l:remove?Regex.Replace(l,@"^(\s*)//","$1"):"//"+l));richTextBox1.Select(start,end-start);richTextBox1.SelectedText=replacement;}
     }
 }

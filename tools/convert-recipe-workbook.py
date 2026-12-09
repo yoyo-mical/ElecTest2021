@@ -9,11 +9,30 @@ import openpyxl
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("workbook", type=Path)
 parser.add_argument("output", type=Path)
-parser.add_argument("--goto-base", choices=("0", "1"), required=True)
-parser.add_argument("--delay-unit", choices=("seconds", "milliseconds"), required=True)
+parser.add_argument("--goto-base", choices=("0", "1"))
+parser.add_argument("--delay-unit", choices=("seconds", "milliseconds"))
 args = parser.parse_args()
 
 book = openpyxl.load_workbook(args.workbook, data_only=True)
+headers = {
+    "产品": ("产品名称",),
+    "Code": ("产品名称", "Code 名称", "默认值（HEX）", "Code 原文"),
+    "Recipe": ("产品名称", "测试名称", "引用的 Code 名称", "Recipe 原文"),
+}
+if all(name in book for name in headers):
+    tables = []
+    for name, header in headers.items():
+        rows = iter(book[name].values)
+        if tuple(next(rows, ())) != header:
+            parser.error(f"{name} 表头应为 {'、'.join(header)}")
+        rows = ([str(cell) if cell is not None else "" for cell in row] for row in rows)
+        tables.append([row for row in rows if any(cell.strip() for cell in row)])
+    args.output.write_text(json.dumps({"version": 1, "tables": tables}, ensure_ascii=False, indent=2), encoding="utf-8")
+    raise SystemExit(0)
+
+if args.goto_base is None or args.delay_unit is None:
+    parser.error("转换旧版工作簿时必须明确指定 --goto-base 和 --delay-unit")
+
 # Each entry identifies the module strip and the separate recipe column.
 layouts = (
     (52, [(1, 2), (4, 2), (7, 2), (13, 2)], {}, 11),

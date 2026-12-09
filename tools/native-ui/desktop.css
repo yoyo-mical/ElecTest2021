@@ -92,3 +92,56 @@ html,body{height:100%;overflow:hidden}.stage{padding:0;width:100%;height:100%;ov
 .device-info-backdrop,.device-info-dialog .device-info-mono,.device-info-dialog .device-info-timing td:first-child{font-family:inherit}
 .device-info-dialog button{font-family:inherit}
 .device-info-read-status{margin-right:auto;color:var(--theme-muted)}
+
+/* Deep ocean palette and the title/label hierarchy of the project editor concept. */
+:root[data-theme="ocean"] {
+ color-scheme:dark;
+ --theme-page:#04132a;
+ --theme-surface:#071a35;
+ --theme-chrome:#102747;
+ --theme-workspace:#051733;
+ --theme-border:#567a9d;
+ --theme-text:#f1f6ff;
+ --theme-muted:#b7cbe2;
+ --theme-accent:#83bdff;
+ --theme-tint:#17375a;
+ --ocean-action:#0065ed;
+ --ocean-selected:#0051d2;
+ --chart-muted:#b7cbe2;
+ --chart-grid:#415f80;
+ --chart-minor:#213c5b;
+ --chart-line:#83bdff;
+ --chart-minimum:#68d9c8;
+ --chart-surface:#051733;
+ accent-color:var(--ocean-action);
+}
+:root[data-theme="ocean"] #app .topbar .brand,
+:root[data-theme="ocean"] #app .topbar .brand span,
+:root[data-theme="ocean"] #app .top-right {color:var(--theme-text)}
+:root[data-theme="ocean"] #raw-recipe,
+:root[data-theme="ocean"] #raw-recipe * {color:var(--theme-text)!important;caret-color:var(--theme-text)}
+:root[data-theme="ocean"] #raw-recipe {background:var(--theme-workspace)!important}
+:root[data-theme="ocean"] :is(#app,.project-editor,.variable-scan) button.primary {
+ background:var(--ocean-action);
+ border-color:var(--theme-accent);
+ color:white;
+}
+:root[data-theme="ocean"] :is(.project-editor,#app) button[aria-pressed="true"],
+:root[data-theme="ocean"] #recipe-rows tr.selected > td {
+ background:var(--ocean-selected);
+ color:white;
+ border-color:var(--theme-accent);
+}
+:root[data-theme="ocean"] .variable-scan {
+ --vs-action:var(--ocean-action);
+ --vs-selection:var(--ocean-selected);
+}
+:root[data-theme="ocean"] .project-editor {
+ font-family:"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ font-size:calc(16px * var(--ui-font-scale,1));
+}
+:root[data-theme="ocean"] .project-editor header h2,
+:root[data-theme="ocean"] .variable-scan header strong {font-size:calc(24px * var(--ui-font-scale,1))!important}
+:root[data-theme="ocean"] .project-editor main h3,
+:root[data-theme="ocean"] .variable-scan h3 {font-size:calc(20px * var(--ui-font-scale,1))!important}
+:root[data-theme="ocean"] .variable-scan table th {font-size:calc(14px * var(--ui-font-scale,1))!important}

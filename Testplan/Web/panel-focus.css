@@ -1,7 +1,7 @@
 /* Expanded panels are dedicated workspaces, with constrained settings and generous data areas. */
 .focus-group{display:contents}.expanded-caption,.expanded-restore-label{display:none}
 .patterns:not(.expanded) .pattern-bottom{order:20}
-.panel.expanded{inset:12px;grid-column:auto!important;grid-row:auto!important;margin:0;min-width:0;min-height:0;border-radius:9px;border-color:var(--theme-border);background:var(--theme-surface);box-shadow:0 12px 42px #182c4826;container-type:inline-size;container-name:focus-panel}
+.panel.expanded{inset:0;grid-column:auto!important;grid-row:auto!important;margin:0;min-width:0;min-height:0;border-radius:0;border-color:var(--theme-border);background:var(--theme-surface);box-shadow:none;container-type:inline-size;container-name:focus-panel}
 .panel.expanded .panel-header{height:54px;min-height:54px;padding:0 20px;gap:10px;background:var(--theme-chrome);border-bottom:1px solid var(--theme-border)}
 .panel.expanded .panel-header h2{font-size:15px}.panel.expanded .panel-header>small{font-size:11px;color:var(--theme-muted)}
 .panel.expanded .expanded-caption{display:block;margin-left:12px;padding-left:16px;border-left:1px solid var(--theme-border);font-size:11px;font-weight:400;letter-spacing:.2px;color:var(--theme-muted);white-space:nowrap}

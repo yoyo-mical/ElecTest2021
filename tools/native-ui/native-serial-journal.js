@@ -14,7 +14,7 @@
  function select(next){active=next;const expanded=panel.classList.contains('expanded');convert.hidden=expanded&&next==='log';view.hidden=!expanded||next!=='log';$('uart-assist-convert').setAttribute('aria-pressed',String(next==='convert'));$('uart-assist-log').setAttribute('aria-pressed',String(next==='log'));if(expanded&&next==='log')render();}
  $('uart-assist-convert').onclick=()=>select('convert');$('uart-assist-log').onclick=()=>select('log');addEventListener('electest:uart-layout',()=>select(active));
  $('uart-log-mode').onchange=()=>{store.mode=$('uart-log-mode').value;native('serial.logMode',{text:store.mode}).catch(e=>notify(e.message));render();};$('uart-log-filter').onchange=render;
- $('uart-log-clear').onclick=()=>{if(store.count&&!confirm('仅清空近期收发日志？接收区和发送输入不受影响。'))return;store.clear();$('uart-log-selected').textContent='日志已清空，收发内容未改变。';render();};
+ $('uart-log-clear').onclick=async()=>{if(store.count&&!await ElecConfirm('仅清空近期收发日志？接收区和发送输入不受影响。'))return;store.clear();$('uart-log-selected').textContent='日志已清空，收发内容未改变。';render();};
  const csv=value=>{let text=String(value??'');if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';};
  $('uart-log-export').onclick=()=>{if(!running)native('serial.logExport').catch(e=>notify(e.message));};
  addEventListener('electest:serial-tx',e=>record('TX',e.detail.bytes,'串口写出；不代表设备执行成功。',e.detail.total));

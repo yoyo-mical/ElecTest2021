@@ -59,9 +59,15 @@ namespace Testplan {
             rows.RemoveAt(0);
             return rows;
         }
-        internal string[][][] Open() {
-            using(var dialog=new OpenFileDialog{Filter="项目配置 Excel (*.xlsx)|*.xlsx"}){
-                if(dialog.ShowDialog()!=DialogResult.OK)return null;
+        internal string[][][] Open(IWin32Window owner,bool bundled=false) {
+            var folder=AppDomain.CurrentDomain.BaseDirectory;
+            var sample=Path.Combine(folder,"项目配置-21.5和17.3.xlsx");
+            if(bundled){
+                if(!File.Exists(sample))throw new FileNotFoundException("未找到随包 Excel："+sample);
+                return LoadWorkbook(sample);
+            }
+            using(var dialog=new OpenFileDialog{Filter="项目配置 Excel (*.xlsx)|*.xlsx",InitialDirectory=folder,FileName=File.Exists(sample)?Path.GetFileName(sample):""}){
+                if(dialog.ShowDialog(owner)!=DialogResult.OK)return null;
                 return LoadWorkbook(dialog.FileName);
             }
         }
