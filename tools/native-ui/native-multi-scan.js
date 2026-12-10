@@ -252,7 +252,12 @@
  };
  function updateProjectButtons(){
   const locked=!!state?.busy||sequenceRunning||projectBusy;
-  picker.button.textContent=product.value||'临时项目';picker.button.disabled=locked;
+  const productName=product.value||'临时项目';
+  if(picker.button.textContent!==productName){
+   picker.button.textContent=productName;
+   picker.button.title=product.value;
+  }
+  picker.button.disabled=locked;
   testsPicker.button.textContent=test.value||'选择测试项目';testsPicker.button.disabled=locked||!Object.keys(productTests()).length;
   if(locked){picker.close();testsPicker.close();projectMenu.close();testMenu.close();codeMenu.close();}
   codePicker.disabled=locked;

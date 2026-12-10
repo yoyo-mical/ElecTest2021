@@ -38,7 +38,7 @@ s=re.sub(r'(<input[^>]*id="back"[^>]*>)',r'\1<button id="apply-back" type="butto
 s=s.replace('（演示）','').replace('(演示)','')
 s=s.replace('<span>Back · 背景</span>','<span>Back · 参数</span>')
 s=s.replace('交互演示','本机工作台').replace('无真实硬件','等待设备连接').replace('设计预览 · 无硬件连接','本机工作台').replace('演示数据','等待测量').replace('演示值','实测值').replace('ARMCode · 示例','ARMCode')
-s=s.replace('<div class="top-right">','<div class="top-right"><label class="desktop-theme-label">主题<select id="theme" aria-label="界面主题"><option value="blue">经典深蓝</option><option value="dark" selected>时尚暗黑</option><option value="warm">柔和暖白</option><option value="graphite">中性浅灰</option><option value="ocean">深海蓝</option></select></label>')
+s=s.replace('<div class="top-right">','<div class="top-right"><label class="desktop-theme-label">主题<select id="theme" aria-label="界面主题"><option value="blue">经典深蓝</option><option value="dark" selected>时尚暗黑</option><option value="warm">柔和暖白</option><option value="graphite">中性浅灰</option><option value="ocean">幽夜星蓝</option></select></label>')
 s=re.sub(r'<small id="pattern-count">.*?</small>','<small id="pattern-count">44 个图案</small>',s)
 # Empty readings and scripts until a host state arrives.
 s=re.sub(r'(<b data-reading="[^"]*">).*?(</b>)',r'\1—\2',s,flags=re.S)

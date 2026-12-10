@@ -121,11 +121,13 @@
  background-position:right 13px center,right 9px center;background-size:4px 4px;background-repeat:no-repeat;
 }
 .project-dropdown-menu p{margin:5px 8px;color:var(--theme-muted);white-space:normal}
-#app .product-search-menu{min-width:210px}
+#app .product-search-menu{min-width:210px;width:max-content;max-width:min(680px,calc(100vw - 8px));box-sizing:border-box}
 .product-search-menu input{width:100%;margin-bottom:4px;box-sizing:border-box}
-#app .product-search-menu>div>button{display:block;width:100%;padding:5px 8px;text-align:left}
+#app .product-search-menu>div>button{display:block;width:100%;height:auto;padding:5px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere}
 #app .product-search-menu button[aria-pressed=true]{background:var(--theme-tint)}
-#product-picker,#test-picker{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#product-picker,#test-picker{overflow:hidden;text-overflow:ellipsis}
+#product-picker{max-width:clamp(220px,30vw,560px)}
+#test-picker{max-width:220px}
 #app :is(.lab-product,.lab-context) select[hidden]{display:none}
 .project-editor{width:min(1050px,92vw);height:min(720px,88vh);padding:16px;box-sizing:border-box;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-surface);color:var(--theme-text)}
 .project-editor[open]{display:flex;flex-direction:column;gap:12px}.project-editor::backdrop{background:#080e1999}
@@ -633,7 +635,12 @@
  padding:6px 8px;
 }
 #recipe #lab-result th {background:var(--theme-chrome);color:var(--theme-text)}
-#recipe #recipe-table tbody tr:not(.selected):hover>td,
+#recipe #recipe-rows > tr.current > td {
+ background:color-mix(in srgb,var(--theme-accent) 23%,var(--theme-workspace));
+}
+#recipe #recipe-rows > tr.current > td:first-child {box-shadow:inset 3px 0 var(--theme-accent)}
+#recipe #recipe-rows > tr.current > td:last-child {font-weight:650}
+#recipe #recipe-table tbody tr:not(.selected,.current):hover>td,
 #recipe #lab-result tbody tr:not(.lab-running-point):hover>td {
  background:color-mix(in srgb,var(--theme-accent) 13%,var(--theme-workspace));
  color:var(--theme-text);
