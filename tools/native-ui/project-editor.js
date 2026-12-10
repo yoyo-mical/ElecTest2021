@@ -14,7 +14,8 @@ window.openProjectEditor=function(api){
  const stepSplit=dialog.querySelector('.pe-step-split');
  const codePanel=dialog.querySelector('.pe-code-parameters');
  const rightPanel=()=>kind===1?codePanel:stepPanel;
- let recipeView='table',selectedStep=-1;
+ let recipeView='table',selectedStep=-1,selectionAnchor=-1;
+ let selectedSteps=new Set(),stepKeys=[],copiedSteps=[];
  const timeUnitPicker=get('timeUnit');
  let timeUnit='ms';
  try{if(localStorage.getItem('electest.recipe.time-unit')==='s')timeUnit='s';}catch{}
@@ -208,6 +209,7 @@ window.openProjectEditor=function(api){
   return row;
  }
  function showRecipeView(view){
+  closeStepMenu();
   recipeView=view;
   const isRecipe=kind===2,table=isRecipe&&view==='table';
   get('recipeViews').hidden=!isRecipe;
@@ -283,7 +285,8 @@ window.openProjectEditor=function(api){
  }
  function showScanConfig(fields,scan,legacy){
   const settings=scan?.settings;
-  const mode=settings?.mode||legacy?.mode;
+  const configuration=settings?.mode||legacy?.mode;
+  const mode=configuration==='自动遍历'?'指定组合':configuration;
   const pattern=(scan&&scan.gray!=='-'||legacy?.axes.some(axis=>axis.endsWith('灰阶')))?(settings?.pattern||legacy?.pattern):'';
   const time=scan?.time??legacy.delay;
   const metric=scan?.metric??legacy.metric;
@@ -297,13 +300,22 @@ window.openProjectEditor=function(api){
   if(mode)rows.push(['配置方式',mode,'']);
   if(pattern)rows.push(['图案',pattern,'']);
   const axes=settings?.axes?.filter(axis=>axis.selected)||[];
-  const active=new Set();
-  for(const axis of axes){
-   const name=axis.gray?'图案灰阶':axis.block+'/'+axis.name;
-   active.add(name);
-   const value=axis.kind==='固定'?axis.start:axis.start+' → '+axis.end+' · 步长 '+axis.step;
-   rows.push([name,mode==='指定组合'?'指定组合':axis.kind,mode==='指定组合'?'见测点表':value+(axis.kind==='相对增减'?' · 基准 '+axis.base:'')]);
-  }
+  const active=new Set(axes.map(axis=>axis.gray?'灰阶':axis.block+'/'+axis.name));
+  const parameterTables=mode==='分段扫描'&&settings?.segments?.length?settings.segments:[axes];
+  parameterTables.forEach((table,index)=>{
+   const tableMode=Array.isArray(table)?(mode==='分段扫描'?'按行嵌套':mode):table.mode;
+   const parameters=tableMode==='指定组合'?axes:Array.isArray(table)?table:table.axes;
+   if(mode==='分段扫描')rows.push(['参数表 '+(index+1),tableMode,'']);
+   for(const axis of parameters){
+    const name=axis.gray?'灰阶':axis.block+'/'+axis.name;
+    let value=axis.start+' → '+axis.end+' · 步长 '+axis.step;
+    if(axis.kind==='固定')value=axis.start;
+    if(axis.kind==='序列')value=axis.sequence;
+    const specified=tableMode==='指定组合';
+    const relative=axis.kind==='相对增减';
+    rows.push([name,specified?'指定组合':relative?'扫描':axis.kind,specified||relative?'见测点表':value]);
+   }
+  });
   for(const [i,name] of (scan?.labels??legacy?.axes??[]).entries()){
    if(active.has(name))continue;
    const values=scan?.values?.map(point=>point.slice(i*2,i*2+2));
@@ -356,26 +368,156 @@ window.openProjectEditor=function(api){
    body.scrollTop=Math.max(0,(selectedStep-2)*parseFloat(getComputedStyle(body).lineHeight));
   }
  }
+ function selectOnlyStep(index){
+  selectedStep=selectionAnchor=index;
+  selectedSteps=new Set(index<0?[]:[index]);
+ }
+ function resetStepClipboard(){
+  selectOnlyStep(-1);
+  stepKeys=[];
+  copiedSteps=[];
+  closeStepMenu();
+ }
+ function stepKey(index){
+  return stepKeys[index]??=Symbol();
+ }
+ function selectTableStep(index,event){
+  if(event?.shiftKey&&selectionAnchor>=0){
+   const first=Math.min(selectionAnchor,index),last=Math.max(selectionAnchor,index);
+   selectedSteps=new Set(body.value.split('\n').flatMap((line,i)=>line.trim()&&i>=first&&i<=last?[i]:[]));
+  }else if(event?.ctrlKey||event?.metaKey){
+   if(selectedSteps.has(index))selectedSteps.delete(index);
+   else selectedSteps.add(index);
+   selectionAnchor=index;
+  }else{
+   selectOnlyStep(index);
+  }
+  selectedStep=selectedSteps.has(index)?index:[...selectedSteps].at(-1)??-1;
+  get('newStepType').value='';
+  for(const row of stepSheet.querySelectorAll('tbody tr'))
+   row.classList.toggle('selected',selectedSteps.has(Number(row.dataset.stepIndex)));
+  updateStepActions();showSelectedParameters();
+ }
+ function jumpReference(text){
+  return /^(\s*Goto[ \t]+)([0-9]+)(?=[ \t])/i.exec(text);
+ }
+ function copySteps(){
+  const rows=stepRows();
+  const chosen=[...selectedSteps].sort((a,b)=>a-b);
+  if(!chosen.length)return;
+  copiedSteps=chosen.map(index=>{
+   const row=rows[index];
+   const jump=jumpReference(row.text);
+   const target=jump?Number(jump[2])-1:-1;
+   const targetKey=target>=0&&target<index&&rows[target]?.text.trim()?rows[target].key:null;
+   return {text:row.text,key:row.key,targetKey};
+  });
+  note('已复制 '+copiedSteps.length+' 步');
+ }
+ function pasteSteps(){
+  if(!copiedSteps.length)return;
+  const index=insertionIndex();
+  const rows=body.value?stepRows():[];
+  const newKeys=new Map(copiedSteps.map(step=>[step.key,Symbol()]));
+  const additions=copiedSteps.map(step=>({text:step.text,original:null,key:newKeys.get(step.key),
+   jumpTo:newKeys.get(step.targetKey)??step.targetKey}));
+  rows.splice(index,0,...additions);
+  if(!applyStepOrder(rows))return;
+  selectedSteps=new Set(additions.map((_,offset)=>index+offset));
+  selectionAnchor=index;selectedStep=index+additions.length-1;
+  refreshSteps();
+  stepSheet.querySelector('[data-step-index="'+selectedStep+'"]')?.focus();
+  note('已粘贴 '+additions.length+' 步');
+ }
+ function closeStepMenu(){
+  stepMenu.hidden=true;
+ }
+ function openStepMenu(x,y){
+  copyStepButton.disabled=!selectedSteps.size;
+  pasteStepButton.disabled=!copiedSteps.length;
+  stepMenu.hidden=false;
+  stepMenu.style.left=Math.max(0,Math.min(x,innerWidth-stepMenu.offsetWidth-8))+'px';
+  stepMenu.style.top=Math.max(0,Math.min(y,innerHeight-stepMenu.offsetHeight-8))+'px';
+  (copyStepButton.disabled?pasteStepButton:copyStepButton).focus();
+ }
+ const stepMenu=document.createElement('div');
+ stepMenu.className='pe-step-context';
+ stepMenu.hidden=true;
+ stepMenu.setAttribute('role','menu');
+ stepMenu.setAttribute('aria-label','步骤操作');
+ function stepMenuAction(label,handler){
+  const item=document.createElement('button');
+  item.type='button';item.textContent=label;item.setAttribute('role','menuitem');
+  item.onclick=()=>{
+   closeStepMenu();
+   stepSheet.querySelector('[data-step-index="'+selectedStep+'"]')?.focus();
+   handler();
+  };
+  stepMenu.append(item);
+  return item;
+ }
+ const copyStepButton=stepMenuAction('复制步骤',copySteps);
+ const pasteStepButton=stepMenuAction('粘贴步骤',pasteSteps);
+ dialog.append(stepMenu);
+ dialog.addEventListener('pointerdown',event=>{if(!stepMenu.contains(event.target))closeStepMenu();});
+ stepMenu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+   event.preventDefault();event.stopPropagation();closeStepMenu();
+   stepSheet.querySelector('[data-step-index="'+selectedStep+'"]')?.focus();
+  }else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+   event.preventDefault();
+   const other=document.activeElement===copyStepButton?pasteStepButton:copyStepButton;
+   if(!other.disabled)other.focus();
+  }
+ });
+ stepSheet.addEventListener('contextmenu',event=>{
+  if(busy||!(event.target instanceof HTMLElement))return;
+  const row=event.target.closest('tbody tr');
+  if(!row)return;
+  event.preventDefault();window.getSelection()?.removeAllRanges();
+  const index=Number(row.dataset.stepIndex);
+  if(!selectedSteps.has(index))selectTableStep(index);
+  else{selectedStep=index;updateStepActions();showSelectedParameters();}
+  openStepMenu(event.clientX,event.clientY);
+ });
+ stepSheet.addEventListener('keydown',event=>{
+  if(busy)return;
+  if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){
+   const row=event.target.closest('tbody tr');
+   if(!row)return;
+   event.preventDefault();
+   const index=Number(row.dataset.stepIndex);
+   if(!selectedSteps.has(index))selectTableStep(index);
+   else{selectedStep=index;updateStepActions();showSelectedParameters();}
+   const box=row.getBoundingClientRect();openStepMenu(box.left+16,box.bottom);
+  }else if((event.ctrlKey||event.metaKey)&&!event.altKey){
+   const key=event.key.toLowerCase();
+   if(key==='c'){event.preventDefault();copySteps();}
+   if(key==='v'){event.preventDefault();pasteSteps();}
+  }
+ });
  function recipeSteps(){
   if(kind!==2)return;
   const tbody=stepSheet.querySelector('tbody');
   tbody.replaceChildren();
   const lines=body.value.split('\n');
-  if(!lines[selectedStep]?.trim())selectedStep=-1;
+  if(!lines[selectedStep]?.trim())selectOnlyStep(-1);
   for(const [index,line] of lines.entries()){
    if(!line.trim())continue;
    const row=tbody.insertRow();
    row.tabIndex=0;
-   row.classList.toggle('selected',index===selectedStep);
+   row.dataset.stepIndex=index;
+   row.classList.toggle('selected',selectedSteps.has(index));
    for(const text of [String(index+1),...describeStep(line)])row.insertCell().textContent=text;
-   const selectRow=()=>{
-    selectedStep=index;get('newStepType').value='';
-    for(const sibling of tbody.rows)sibling.classList.toggle('selected',sibling===row);
-    updateStepActions();showSelectedParameters();
+   row.onclick=event=>selectTableStep(index,event);
+   row.ondblclick=event=>{
+    if(event.shiftKey||event.ctrlKey||event.metaKey)return;
+    selectTableStep(index);editSelectedStep();
    };
-   row.onclick=selectRow;
-   row.ondblclick=editSelectedStep;
-   row.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();selectRow();editSelectedStep();}else if(event.key===' '){event.preventDefault();selectRow();}};
+   row.onkeydown=event=>{
+    if(event.key==='Enter'){event.preventDefault();selectTableStep(index);editSelectedStep();}
+    else if(event.key===' '){event.preventDefault();selectTableStep(index,event);}
+   };
   }
   updateStepActions();
  }
@@ -391,20 +533,30 @@ window.openProjectEditor=function(api){
  }
  function applyStepOrder(rows){
   const positions=new Map(rows.map((row,i)=>[row.original,i]));
+  const keyPositions=new Map(rows.map((row,i)=>[row.key,i]));
   for(const [i,row] of rows.entries()){
-   const target=/^(\s*Goto[ \t]+)([0-9]+)(?=[ \t])/i.exec(row.text);
-   if(!target||row.original===null)continue;
-   const originalTarget=Number(target[2])-1;
-   if(originalTarget<0||originalTarget>=row.original)continue;
-   const next=positions.get(originalTarget);
-   if(next>=i){note('此调整会让 Goto 指向后面的步骤，请先修改跳转目标。');return false;}
+   const target=jumpReference(row.text);
+   if(!target)continue;
+   const copied='jumpTo' in row;
+   let next;
+   if(copied)next=row.jumpTo?keyPositions.get(row.jumpTo):undefined;
+   else{
+    const originalTarget=Number(target[2])-1;
+    if(row.original===null||originalTarget<0||originalTarget>=row.original)continue;
+    next=positions.get(originalTarget);
+   }
+   if(next===undefined||next>=i){
+    note('此操作会让 Goto 找不到前面的目标步骤，请调整粘贴位置或先修改跳转目标。');
+    return false;
+   }
    row.text=target[1]+(next+1)+row.text.slice(target[0].length);
   }
   body.value=rows.map(row=>row.text).join('\n');
+  stepKeys=rows.map(row=>row.key??Symbol());
   return true;
  }
  function stepRows(){
-  return body.value.split('\n').map((text,original)=>({text,original}));
+  return body.value.split('\n').map((text,original)=>({text,original,key:stepKey(original)}));
  }
  function refreshSteps(){
   dirty=true;numberLines();recipeSteps();showRecipeView('table');note('');
@@ -414,7 +566,7 @@ window.openProjectEditor=function(api){
   if(selectedStep<0||next<0)return;
   const rows=stepRows();
   [rows[selectedStep],rows[next]]=[rows[next],rows[selectedStep]];
-  if(applyStepOrder(rows)){selectedStep=next;refreshSteps();}
+  if(applyStepOrder(rows)){selectOnlyStep(next);refreshSteps();}
  }
  function insertionIndex(){
   return selectedStep<0?body.value.split('\n').findLastIndex(line=>line.trim())+1:selectedStep+1;
@@ -430,7 +582,7 @@ window.openProjectEditor=function(api){
    lines[index]=text;
    body.value=lines.join('\n');
   }
-  selectedStep=index;
+  selectOnlyStep(index);
   refreshSteps();
  }
  function configureOrdinaryStep(type,index=null){
@@ -586,7 +738,7 @@ window.openProjectEditor=function(api){
    }});
  }
  function draw(row){
-  get('name').value=row[1];get('hex').value=kind===1?row[2]:'';body.value=row[3];parameterDraft=kind===1&&row[4]?JSON.parse(row[4]):[];numberLines();drawParameters();get('recipeTools').hidden=kind!==2;get('newStepType').value='';selectedStep=-1;recipeSteps();showRecipeView(recipeView);
+  get('name').value=row[1];get('hex').value=kind===1?row[2]:'';body.value=row[3];parameterDraft=kind===1&&row[4]?JSON.parse(row[4]):[];numberLines();drawParameters();get('recipeTools').hidden=kind!==2;get('newStepType').value='';resetStepClipboard();recipeSteps();showRecipeView(recipeView);
   const refBox=get('refs');refBox.replaceChildren();
   if(kind===2){
    refBox.append('引用的 Code ');
@@ -803,7 +955,7 @@ window.openProjectEditor=function(api){
  }
  select.onchange=async()=>{const target=select.value;select.value=product;if(await discard()){product=target;show(items()[0]);}};
  for(const [id,k] of [['codes',1],['recipes',2]])action(id,async()=>{if(await discard()){kind=k;search.value='';show(items()[0]);}});
- body.addEventListener('input',()=>{drawParameters();if(kind===2)recipeSteps();});
+ body.addEventListener('input',()=>{drawParameters();if(kind===2){resetStepClipboard();recipeSteps();}});
  get('hex').onchange=()=>{if(!ElecCode.isScoped(ElecCode.parse(body.value))){parameterDraft=[];drawParameters();}};
  action('moveStepUp',()=>moveStep(-1));
  action('moveStepDown',()=>moveStep(1));
