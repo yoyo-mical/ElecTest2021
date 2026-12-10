@@ -826,23 +826,60 @@ window.openProjectEditor=function(api){
   source.append(new Option('基础测试',''),...sources.map(name=>new Option(name,name)));
   const names=new Set(items().map(row=>row[1]));
   const codes=tables[1].filter(row=>row[0]===product);
+  const signatures=new Map();
   let choices=[];
+  function legacySignature(code){
+   if(!code)return '';
+   if(!signatures.has(code)){
+    let signature='';
+    try{
+     const {blocks,outside}=ElecCode.parse(code[3]);
+     if(!outside.length&&blocks.length&&blocks.every(block=>ElecCode.legacy.test(block.name)
+       &&block.parameters.has(block.name.toUpperCase()))){
+      signature=JSON.stringify(blocks.map(block=>[block.name.toUpperCase(),[...block.parameters.keys()].sort()]).sort());
+     }
+    }catch{}
+    signatures.set(code,signature);
+   }
+   return signatures.get(code);
+  }
   function dependency(row){
-   const references=refs(row[2]);
-   const missing=references.filter(name=>!codes.some(code=>code[1]===name));
-   if(missing.length)return '缺少 Code：'+missing.join('、');
-   if(row[3].split(/\r?\n/).some(line=>ElecCode.readStep(line)))
-    return '含内嵌 Code，请在目标项目重新配置扫描或下发步骤';
-   const script=api.combine(codes.filter(code=>references.includes(code[1])));
-   const scanned=[...new Set([...row[3].matchAll(/^\s*(CKH|CKV|VGH|VGL|VCOM|EQ)\s+\S/gim)].map(match=>match[1].toUpperCase()))];
-   if(scanned.length){
+   const lines=row[3].split(/\r?\n/).map(line=>line.trim());
+   if(lines.some(line=>/^ScopedScan(?:\s|$)/i.test(line)))
+    return {blocked:'含内嵌 Code，请在目标项目重新配置扫描或下发步骤'};
+   const sourceCodes=tables[1].filter(code=>code[0]===row[0]);
+   const resolved=[],mappings=[],missing=[],ambiguous=[];
+   for(const name of refs(row[2])){
+    const exact=codes.find(code=>code[1]===name);
+    if(exact){resolved.push(exact);continue;}
+    const signature=legacySignature(sourceCodes.find(code=>code[1]===name));
+    const matches=signature?codes.filter(code=>legacySignature(code)===signature):[];
+    if(matches.length===1){
+     resolved.push(matches[0]);mappings.push(name+' → '+matches[0][1]);
+    }else if(matches.length>1)ambiguous.push(name+'（'+matches.map(code=>code[1]).join('、')+'）');
+    else missing.push(name);
+   }
+   const problems=[];
+   if(missing.length)problems.push('缺少 Code：'+missing.join('、'));
+   if(ambiguous.length)problems.push('有多个匹配 Code：'+ambiguous.join('、'));
+   if(problems.length)return {blocked:problems.join('；')};
+   const targetCodes=[...new Set(resolved)];
+   const scanned=new Set(lines.flatMap(line=>{
+    const legacy=line.match(/^(CKH|CKV|VGH|VGL|VCOM|EQ)\s+\S/i);
+    if(legacy)return [legacy[1].toUpperCase()];
+    return ElecCode.readLegacyScan(line)?.axes.filter(axis=>ElecCode.legacy.test(axis))||[];
+   }));
+   let script;
+   try{script=api.combine(targetCodes);}
+   catch(error){return {blocked:'目标项目 Code 无法合并：'+error.message};}
+   if(scanned.size){
     let blocks;
     try{({blocks}=ElecCode.parse(script));}
-    catch(error){return '目标项目 Code 无法解析：'+error.message;}
-    const unresolved=scanned.filter(key=>!blocks.some(block=>block.name.toUpperCase()===key&&block.parameters.has(key.toUpperCase())));
-    if(unresolved.length)return '缺少扫描模块或参数：'+unresolved.join('、');
+    catch(error){return {blocked:'目标项目 Code 无法解析：'+error.message};}
+    const unresolved=[...scanned].filter(key=>!blocks.some(block=>block.name.toUpperCase()===key&&block.parameters.has(key)));
+    if(unresolved.length)return {blocked:'缺少扫描模块或参数：'+unresolved.join('、')};
    }
-   return '';
+   return {references:targetCodes.map(code=>code[1]).join('; '),mappings};
   }
   function update(){
    const count=choices.filter(choice=>choice.check.checked).length;
@@ -853,15 +890,16 @@ window.openProjectEditor=function(api){
    choices=[];
    list.replaceChildren();
    for(const row of source.value?tables[2].filter(item=>item[0]===source.value):standard){
-    const blocked=dependency(row),duplicate=names.has(row[1]);
+    const {blocked,references,mappings}=dependency(row),duplicate=names.has(row[1]);
     const entry=document.createElement('div'),check=document.createElement('input'),label=document.createElement('label');
     const name=document.createElement('input'),info=document.createElement('small');
     check.type='checkbox';check.disabled=Boolean(blocked);check.onchange=update;
     label.append(check,row[1]);
     name.value=row[1];name.setAttribute('aria-label',row[1]+' 添加名称');name.disabled=Boolean(blocked);
-    info.textContent=blocked||(duplicate?'同名，改名后可添加':row[2]?'引用 Code：'+row[2]:'可直接添加');
+    const binding=mappings?.length?'匹配 Code：'+mappings.join('、'):references?'引用 Code：'+references:'可直接添加';
+    info.textContent=blocked||((duplicate?'同名，改名后可添加 · ':'')+binding);
     entry.append(label,info,name);list.append(entry);
-    choices.push({row,check,name});
+    choices.push({row,check,name,references});
    }
    update();
   }
@@ -875,12 +913,12 @@ window.openProjectEditor=function(api){
   apply.onclick=async()=>{
    if(busy)return;
    const next=structuredClone(tables),used=new Set(names),added=[];
-   for(const {row,check,name} of choices.filter(choice=>choice.check.checked)){
+   for(const {row,name,references} of choices.filter(choice=>choice.check.checked&&!choice.check.disabled)){
     const value=name.value.trim();
     if(!value||/[;；\r\n]/.test(value)||used.has(value)){
      status.textContent='请填写有效且不重复的名称：'+(value||row[1]);name.focus();return;
     }
-    used.add(value);added.push([product,value,row[2],row[3]]);
+    used.add(value);added.push([product,value,references,row[3]]);
    }
    if(!added.length)return;
    next[2].push(...added);

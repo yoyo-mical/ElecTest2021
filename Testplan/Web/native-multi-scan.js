@@ -207,7 +207,11 @@
    const list=document.createElement('div'),footer=document.createElement('footer');
    testsPicker.menu.replaceChildren(list,footer);
    Object.keys(productTests()).forEach(name=>addChoice(list,name,selectedTests.includes(name)));
-   actionButton(footer,'全选',()=>list.querySelectorAll('input').forEach(box=>box.checked=true));
+   actionButton(footer,'全选',()=>{
+    const boxes=[...list.querySelectorAll('input[type=checkbox]')];
+    const selectAll=boxes.some(box=>!box.checked);
+    boxes.forEach(box=>{box.checked=selectAll;});
+   });
    actionButton(footer,'载入',async()=>{
     const names=checkedNames(list);if(!names.length){notify('请勾选测试项目。');return;}
     if(!await requestTest(names[0]))return;
