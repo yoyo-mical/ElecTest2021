@@ -1,8 +1,27 @@
 # ElecTest2026 便携桌面包
 
-最新：[下载r14修订包](https://raw.githubusercontent.com/yoyo-mical/ElecTest2021/desktop-downloads/ElecTest2026-desktop-20261119-r14.zip) · 3,114,654字节（约3.11 MB）。同名r14已替换：设备信息FW明确为ARM驱动程序，表头取消FW。
+## ElecTest2026 Windows x86 试用版 · 2026-12-11 r1
 
-当前SHA256：`745b0607a254c9364f9f6135c890c3765ce36924bde40ad7fdf6083b629ee803`
+[下载 Windows x86 试用包](https://raw.githubusercontent.com/yoyo-mical/ElecTest2021/desktop-downloads/ElecTest2026-desktop-trial-20261211-r1.zip) · 约 4.2 MB
+
+源码基线为 `88bd4582971b83330a6c70e5ccbeecba5038a5a6`。
+
+- 恢复测试图案切换与扫描后下发最佳 Vcom。分段扫描支持各段单独选择生成方式。
+- Recipe 步骤表支持复制和粘贴，运行时跟随当前步骤。模板导入支持唯一匹配的同类 Code，测试项目下拉菜单支持全选和再次点击取消全选。
+- 测试图案支持自定义分类、排序和另存为图案，并修正深色主题下的文字对比度和紧凑面板的数字显示。另存的图案可以在测试图案面板一键应用。
+- 调整长项目名称的显示，并将「深海蓝」改名为「幽夜星蓝」。
+
+完整解压后运行根目录的 `ElecTest2026.exe`。使用真实厂商 SDK 编译的 Windows x86 主程序，已通过 Obfuscar 处理。启动入口沿用上一试用包的同版原生程序。需要 .NET Framework 4.8、WebView2 Runtime、厂商驱动、相应的 x86 VC++ 运行库和有效授权名单。
+
+已通过界面资源完整性、图案管理、Recipe 步骤复制与跟随、模板导入和分段扫描专项检查。试用包未签名，尚未在 Windows WebView2 和真实仪器上验收。
+
+ZIP SHA-256：`9da3c913523a9d1a7134f777cc8211856b949721a61deec72f9caef42b1864b9`
+
+---
+
+历史版本下载：[下载r14修订包](https://raw.githubusercontent.com/yoyo-mical/ElecTest2021/desktop-downloads/ElecTest2026-desktop-20261119-r14.zip) · 3,114,654字节（约3.11 MB）。同名r14已替换：设备信息FW明确为ARM驱动程序，表头取消FW。
+
+该历史版本 SHA-256：`745b0607a254c9364f9f6135c890c3765ce36924bde40ad7fdf6083b629ee803`
 
 # ElecTest2026 桌面版 r14 — 2026-11-19
 
